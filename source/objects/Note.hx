@@ -268,7 +268,7 @@ class Note extends FlxSprite
     if(PlayState.SONG != null && PlayState.SONG.disableNoteRGB) rgbShader.enabled = false;
     texture = '';
 
-    x += swagWidth * (noteData);
+    x += NoteInfo.swagWidth[PlayState.mania] * noteData;
 
     if (!isSustainNote && noteData < NoteInfo.getLaneCount(PlayState.mania))
     {
