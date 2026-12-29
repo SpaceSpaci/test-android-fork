@@ -301,7 +301,11 @@ class PlayState extends MusicBeatState
         PauseSubState.songName = null; // Reset to default
         playbackRate = ClientPrefs.getGameplaySetting( 'songspeed' );
 
-        keysArray = ['note_left', 'note_down', 'note_up', 'note_right'];
+        keysArray = [];
+for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
+{
+    keysArray.push('note_' + NoteInfo.getStrumDir(PlayState.mania, i));
+}
 
         strumsBlocked = [
     for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
