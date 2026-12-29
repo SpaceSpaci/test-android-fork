@@ -3103,22 +3103,22 @@ class PlayState extends MusicBeatState
         }
     }
 
-private function keyPressed(key:Int)
+private function keyPressed( key:Int )
 {
-    if (cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || boyfriend.stunned)
+    if( cpuControlled || paused || inCutscene || key < 0 || key >= playerStrums.length || !generatedMusic || endingSong || boyfriend.stunned )
         return;
 
-    var ret:Dynamic = callOnScripts('onKeyPressPre', [key]);
-    if (ret == LuaUtils.Function_Stop)
+    var ret:Dynamic = callOnScripts( 'onKeyPressPre', [key] );
+    if( ret == LuaUtils.Function_Stop )
         return;
 
-    // More accurate hit time for the ratings.
+    // more accurate hit time for the ratings?
     var lastTime:Float = Conductor.songPosition;
-    if (Conductor.songPosition >= 0)
+    if( Conductor.songPosition >= 0 )
         Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
 
-    // Obtain notes that the player can hit.
-    var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note):Bool
+    // obtain notes that the player can hit
+    var plrInputNotes:Array<Note> = notes.members.filter( function( n:Note ):Bool
     {
         var canHit:Bool = n != null
             && n.noteData >= 0
@@ -3131,59 +3131,61 @@ private function keyPressed(key:Int)
             && !n.blockHit;
 
         return canHit && !n.isSustainNote && n.noteData == key;
-    });
+    } );
 
-    plrInputNotes.sort(sortHitNotes);
+    plrInputNotes.sort( sortHitNotes );
 
-    if (plrInputNotes.length != 0)
+    if( plrInputNotes.length != 0 )
     {
         var funnyNote:Note = plrInputNotes[0];
 
-        if (plrInputNotes.length > 1)
+        if( plrInputNotes.length > 1 )
         {
             var doubleNote:Note = plrInputNotes[1];
 
-            if (doubleNote.noteData == funnyNote.noteData)
+            if( doubleNote.noteData == funnyNote.noteData )
             {
-                // Remove duplicate notes that overlap.
-                if (Math.abs(doubleNote.strumTime - funnyNote.strumTime) < 1.0)
-                    invalidateNote(doubleNote);
-                else if (doubleNote.strumTime < funnyNote.strumTime)
+                // if the note has a 0ms distance (is on top of the current note), kill it
+                if( Math.abs( doubleNote.strumTime - funnyNote.strumTime ) < 1.0 )
+                    invalidateNote( doubleNote );
+                else if( doubleNote.strumTime < funnyNote.strumTime )
                     funnyNote = doubleNote;
             }
         }
 
-        goodNoteHit(funnyNote);
+        goodNoteHit( funnyNote );
     }
-    else if (playfield == null || !playfield.press(key, Conductor.songPosition))
+    else if( playfield == null || !playfield.press( key, Conductor.songPosition ) )
     {
-        if (ClientPrefs.data.ghostTapping)
-            callOnScripts('onGhostTap', [key]);
+        if( ClientPrefs.data.ghostTapping )
+            callOnScripts( 'onGhostTap', [key] );
         else
-            noteMissPress(key);
+            noteMissPress( key );
     }
 
     // Needed for the "Just the Two of Us" achievement.
-    if (!keysPressed.contains(key))
-        keysPressed.push(key);
+    // - Shadow Mario
+    if( !keysPressed.contains( key ) )
+        keysPressed.push( key );
 
-    // Restore the previous song position.
+    // more accurate hit time for the ratings? part 2
+    // Now that the calculations are done, go back to the time it was before for not causing a note stutter
     Conductor.songPosition = lastTime;
 
     var spr:StrumNote = playerStrums.members[key];
 
-    if (key >= 0
+    if( key >= 0
         && key < strumsBlocked.length
         && !strumsBlocked[key]
         && spr != null
         && spr.animation.curAnim != null
-        && spr.animation.curAnim.name != 'confirm')
+        && spr.animation.curAnim.name != 'confirm' )
     {
-        spr.playAnim('pressed');
+        spr.playAnim( 'pressed' );
         spr.resetAnim = 0;
     }
 
-    callOnScripts('onKeyPress', [key]);
+    callOnScripts( 'onKeyPress', [key] );
 }
 
     public static function sortHitNotes( a:Note, b:Note ):Int
