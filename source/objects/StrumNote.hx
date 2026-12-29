@@ -130,28 +130,40 @@ if (arr != null && arr.length >= 3)
             animation.add( 'red', [7] );
             animation.add( 'blue', [5] );
             animation.add( 'purple', [4] );
-            switch( Math.abs( noteData ) % 4 )
-            {
-                case 0:
-                    animation.add( 'static', [0] );
-                    animation.add( 'pressed', [4, 8], 12, false );
-                    animation.add( 'confirm', [12, 16], 24, false );
-                case 1:
-                    animation.add( 'static', [1] );
-                    animation.add( 'pressed', [5, 9], 12, false );
-                    animation.add( 'confirm', [13, 17], 24, false );
-                case 2:
-                    animation.add( 'static', [2] );
-                    animation.add( 'pressed', [6, 10], 12, false );
-                    animation.add( 'confirm', [14, 18], 12, false );
-                case 3:
-                    animation.add( 'static', [3] );
-                    animation.add( 'pressed', [7, 11], 12, false );
-                    animation.add( 'confirm', [15, 19], 24, false );
-            }
-        }
-        else
-        {
+            var safeMania:Int = Std.int(Math.max(NoteInfo.minMania, Math.min(NoteInfo.maxMania, mania)));
+var laneCount:Int = NoteInfo.getLaneCount(safeMania);
+var lane:Int = noteData;
+
+if (lane < 0 || lane >= laneCount)
+    lane = 0;
+
+var directionName:String = NoteInfo.strumDirs[safeMania][lane];
+var pixelDirection:Int = 0;
+
+switch (directionName)
+{
+    case 'arrowLEFT':
+        pixelDirection = 0;
+
+    case 'arrowDOWN':
+        pixelDirection = 1;
+
+    case 'arrowUP':
+        pixelDirection = 2;
+
+    case 'arrowRIGHT':
+        pixelDirection = 3;
+
+    default:
+        pixelDirection = 0;
+}
+
+animation.add('static', [pixelDirection]);
+animation.add('pressed', [pixelDirection + 4, pixelDirection + 8], 12, false);
+animation.add('confirm', [pixelDirection + 12, pixelDirection + 16], directionName == 'arrowUP' ? 12 : 24, false);
+}
+else
+{
             frames = Paths.getSparrowAtlas( texture );
             animation.addByPrefix( 'green', 'arrowUP' );
             animation.addByPrefix( 'blue', 'arrowDOWN' );
