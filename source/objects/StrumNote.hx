@@ -224,13 +224,19 @@ animation.addByPrefix('confirm', confirmPrefix, 24, false);
         }
     }
 
-    public function playerPosition( )
-    {
-        x += Note.swagWidth * noteData;
-        x += 50;
-        x += ((FlxG.width / 2) * player);
-    }
+    public function playerPosition()
+{
+    var safeMania:Int = Std.int(Math.max(NoteInfo.minMania, Math.min(NoteInfo.maxMania, mania)));
+    var laneCount:Int = NoteInfo.getLaneCount(safeMania);
 
+    var laneSpacing:Float = Note.swagWidth;
+    var totalWidth:Float = laneSpacing * (laneCount - 1);
+
+    x += (FlxG.width / 2) * player;
+    x += (FlxG.width / 4) - (totalWidth / 2);
+    x += laneSpacing * noteData;
+}
+    
     public function playConfirm( ):Void
     {
         this.playAnim( 'confirm', true );
