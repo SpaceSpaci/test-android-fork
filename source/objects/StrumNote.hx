@@ -47,19 +47,31 @@ class StrumNote extends FlxSprite
         if( PlayState.SONG != null && PlayState.SONG.disableNoteRGB )
             useRGBShader = false;
 
-        var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[leData];
-        if( PlayState.isPixelStage )
-            arr = ClientPrefs.data.arrowRGBPixel[leData];
+        var arr:Array<FlxColor> = null;
 
-        if (arr != null && arr.length >= 3 && leData >= 0 && leData < arr.length)
-        {
-            @:bypassAccessor
-            {
-                rgbShader.r = arr[0];
-                rgbShader.g = arr[1];
-                rgbShader.b = arr[2];
-            }
-        }
+if (leData >= 0)
+{
+    if (PlayState.isPixelStage)
+    {
+        if (leData < ClientPrefs.data.arrowRGBPixel.length)
+            arr = ClientPrefs.data.arrowRGBPixel[leData];
+    }
+    else
+    {
+        if (leData < ClientPrefs.data.arrowRGB.length)
+            arr = ClientPrefs.data.arrowRGB[leData];
+    }
+}
+
+if (arr != null && arr.length >= 3)
+{
+    @:bypassAccessor
+    {
+        rgbShader.r = arr[0];
+        rgbShader.g = arr[1];
+        rgbShader.b = arr[2];
+    }
+}
 
         this.noteData = leData;
         this.player = player;
