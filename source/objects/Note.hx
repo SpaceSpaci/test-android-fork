@@ -291,8 +291,7 @@ class Note extends FlxSprite
 			offsetX += width / 2;
 			copyAngle = false;
 
-			animation.play(colArray[noteData % colArray.length] + 'holdend');
-
+			animation.play(NoteInfo.arrowColors[PlayState.mania][noteData] + 'holdend');
 			updateHitbox();
 
 			offsetX -= width / 2;
@@ -302,7 +301,7 @@ class Note extends FlxSprite
 
 			if (prevNote.isSustainNote)
 			{
-				prevNote.animation.play(colArray[prevNote.noteData % colArray.length] + 'hold');
+				prevNote.animation.play(NoteInfo.arrowColors[PlayState.mania][prevNote.noteData] + 'hold');
 
 				prevNote.scale.y *= Conductor.stepCrochet / 100 * 1.05;
 				if(createdFrom != null && createdFrom.songSpeed != null) prevNote.scale.y *= createdFrom.songSpeed;
