@@ -331,29 +331,48 @@ class Note extends FlxSprite
 	}
 
 	public static function initializeGlobalRGBShader(noteData:Int)
-	{
-		if(globalRgbShaders[noteData] == null)
-		{
-			var newRGB:RGBPalette = new RGBPalette();
-			var arr:Array<FlxColor> = (!PlayState.isPixelStage) ? ClientPrefs.data.arrowRGB[noteData] : ClientPrefs.data.arrowRGBPixel[noteData];
-			
-			if (arr != null && noteData > -1 && noteData <= arr.length)
-			{
-				newRGB.r = arr[0];
-				newRGB.g = arr[1];
-				newRGB.b = arr[2];
-			}
-			else
-			{
-				newRGB.r = 0xFFFF0000;
-				newRGB.g = 0xFF00FF00;
-				newRGB.b = 0xFF0000FF;
-			}
-			
-			globalRgbShaders[noteData] = newRGB;
-		}
-		return globalRgbShaders[noteData];
-	}
+{
+    if (noteData < 0)
+        noteData = 0;
+
+    while (globalRgbShaders.length <= noteData)
+        globalRgbShaders.push(null);
+
+    if (globalRgbShaders[noteData] == null)
+    {
+        var newRGB:RGBPalette = new RGBPalette();
+
+        var arr:Array<FlxColor> = null;
+
+        if (PlayState.isPixelStage)
+        {
+            if (noteData < ClientPrefs.data.arrowRGBPixel.length)
+                arr = ClientPrefs.data.arrowRGBPixel[noteData];
+        }
+        else
+        {
+            if (noteData < ClientPrefs.data.arrowRGB.length)
+                arr = ClientPrefs.data.arrowRGB[noteData];
+        }
+
+        if (arr != null && arr.length >= 3)
+        {
+            newRGB.r = arr[0];
+            newRGB.g = arr[1];
+            newRGB.b = arr[2];
+        }
+        else
+        {
+            newRGB.r = 0xFFFF0000;
+            newRGB.g = 0xFF00FF00;
+            newRGB.b = 0xFF0000FF;
+        }
+
+        globalRgbShaders[noteData] = newRGB;
+    }
+
+    return globalRgbShaders[noteData];
+}
 
 	var _lastNoteOffX:Float = 0;
 	static var _lastValidChecked:String; //optimization
