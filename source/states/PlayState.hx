@@ -45,6 +45,7 @@ import psychlua.HScript.HScriptInfos;
 import crowplexus.iris.Iris;
 import crowplexus.hscript.Expr.Error as IrisError;
 import crowplexus.hscript.Printer;
+import backend.NoteInfo;
 #end
 
 /**
@@ -1486,6 +1487,7 @@ class PlayState extends MusicBeatState
                         makeEvent( event, i );
         } catch( e:Dynamic ) {}
 
+        totalColumns = NoteInfo.getLaneCount(PlayState.mania);
         var oldNote:Note = null;
         var sectionsData:Array<SwagSection> = PlayState.SONG.notes;
         var ghostNotesCaught:Int = 0;
@@ -1500,12 +1502,11 @@ class PlayState extends MusicBeatState
             {
                 final songNotes:Array<Dynamic> = section.sectionNotes[i];
                 var spawnTime:Float = songNotes[0];
-                var noteColumn:Int = Std.int( songNotes[1] % totalColumns );
                 var holdLength:Float = songNotes[2];
                 var noteType:String = !Std.isOfType( songNotes[3], String ) ? Note.defaultNoteTypes[songNotes[3]] : songNotes[3];
                 if( Math.isNaN( holdLength ) )
                     holdLength = 0.0;
-
+                var noteColumn:Int = Std.int(songNotes[1] % totalColumns);
                 var gottaHitNote:Bool = (songNotes[1] < totalColumns);
 
                 if( i != 0 )
@@ -1701,7 +1702,7 @@ class PlayState extends MusicBeatState
     {
         var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
         var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
-        for (i in 0...4)
+        for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
         {
             // FlxG.log.add(i);
             var targetAlpha:Float = 1;
