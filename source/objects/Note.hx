@@ -263,18 +263,19 @@ class Note extends FlxSprite
 		this.noteData = noteData;
 
 		if(noteData > -1)
-		{
-			rgbShader = new RGBShaderReference(this, initializeGlobalRGBShader(noteData));
-			if(PlayState.SONG != null && PlayState.SONG.disableNoteRGB) rgbShader.enabled = false;
-			texture = '';
+{
+    rgbShader = new RGBShaderReference(this, initializeGlobalRGBShader(noteData));
+    if(PlayState.SONG != null && PlayState.SONG.disableNoteRGB) rgbShader.enabled = false;
+    texture = '';
 
-			x += swagWidth * (noteData);
-			if(!isSustainNote && noteData < colArray.length) { //Doing this 'if' check to fix the warnings on Senpai songs
-				var animToPlay:String = '';
-				animToPlay = colArray[noteData % colArray.length];
-				animation.play(animToPlay + 'Scroll');
-			}
-		}
+    x += swagWidth * (noteData);
+
+    if (!isSustainNote && noteData < NoteInfo.getLaneCount(PlayState.mania))
+    {
+        var animToPlay:String = NoteInfo.arrowColors[PlayState.mania][noteData];
+        animation.play(animToPlay + 'Scroll');
+    }
+}
 
 		// trace(prevNote);
 
