@@ -3,6 +3,7 @@ package objects;
 import backend.animation.PsychAnimationController;
 import shaders.RGBPalette;
 import shaders.RGBPalette.RGBShaderReference;
+import backend.NoteInfo;
 
 class StrumNote extends FlxSprite
 {
@@ -10,6 +11,7 @@ class StrumNote extends FlxSprite
     public var resetAnim:Float = 0;
 
     private var noteData:Int = 0;
+    private var mania:Int = 3;
 
     public var direction:Float = 90;
     public var downScroll:Bool = false;
@@ -36,7 +38,7 @@ class StrumNote extends FlxSprite
 
     var confirmHoldTimer:Float = -1;
 
-    public function new( x:Float, y:Float, leData:Int, player:Int )
+    public function new( x:Float, y:Float, leData:Int, player:Int, ?mania:Int = -1 )
     {
         animation = new PsychAnimationController( this );
 
@@ -49,7 +51,7 @@ class StrumNote extends FlxSprite
         if( PlayState.isPixelStage )
             arr = ClientPrefs.data.arrowRGBPixel[leData];
 
-        if( leData <= arr.length )
+        if (arr != null && arr.length >= 3 && leData >= 0 && leData < arr.length)
         {
             @:bypassAccessor
             {
@@ -59,9 +61,9 @@ class StrumNote extends FlxSprite
             }
         }
 
-        noteData = leData;
-        this.player = player;
         this.noteData = leData;
+        this.player = player;
+        this.mania = mania < 0 ? PlayState.mania : mania;
         this.ID = noteData;
         super( x, y );
 
@@ -147,25 +149,48 @@ class StrumNote extends FlxSprite
             antialiasing = ClientPrefs.data.antialiasing;
             setGraphicSize( Std.int( width * 0.7 ) );
 
-            switch( Math.abs( noteData ) % 4 )
-            {
-                case 0:
-                    animation.addByPrefix( 'static', 'arrowLEFT' );
-                    animation.addByPrefix( 'pressed', 'left press', 24, false );
-                    animation.addByPrefix( 'confirm', 'left confirm', 24, false );
-                case 1:
-                    animation.addByPrefix( 'static', 'arrowDOWN' );
-                    animation.addByPrefix( 'pressed', 'down press', 24, false );
-                    animation.addByPrefix( 'confirm', 'down confirm', 24, false );
-                case 2:
-                    animation.addByPrefix( 'static', 'arrowUP' );
-                    animation.addByPrefix( 'pressed', 'up press', 24, false );
-                    animation.addByPrefix( 'confirm', 'up confirm', 24, false );
-                case 3:
-                    animation.addByPrefix( 'static', 'arrowRIGHT' );
-                    animation.addByPrefix( 'pressed', 'right press', 24, false );
-                    animation.addByPrefix( 'confirm', 'right confirm', 24, false );
-            }
+            var safeMania:Int = Std.int(Math.max(NoteInfo.minMania, Math.min(NoteInfo.maxMania, mania)));
+var laneCount:Int = NoteInfo.getLaneCount(safeMania);
+
+if (noteData < 0 || noteData >= laneCount)
+    return;
+
+var lane:Int = noteData;
+
+var directionName:String = NoteInfo.strumDirs[safeMania][lane];
+
+var staticPrefix:String = directionName;
+var pressedPrefix:String = '';
+var confirmPrefix:String = '';
+
+switch (directionName)
+{
+    case 'arrowLEFT':
+        pressedPrefix = 'left press';
+        confirmPrefix = 'left confirm';
+
+    case 'arrowDOWN':
+        pressedPrefix = 'down press';
+        confirmPrefix = 'down confirm';
+
+    case 'arrowUP':
+        pressedPrefix = 'up press';
+        confirmPrefix = 'up confirm';
+
+    case 'arrowRIGHT':
+        pressedPrefix = 'right press';
+        confirmPrefix = 'right confirm';
+
+            default:
+        staticPrefix = 'arrowLEFT';
+        pressedPrefix = 'left press';
+        confirmPrefix = 'left confirm';
+}
+
+animation.addByPrefix('static', staticPrefix);
+animation.addByPrefix('pressed', pressedPrefix, 24, false);
+animation.addByPrefix('confirm', confirmPrefix, 24, false);
+
         }
         updateHitbox( );
 
