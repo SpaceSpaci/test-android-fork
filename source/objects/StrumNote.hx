@@ -75,7 +75,7 @@ if (arr != null && arr.length >= 3)
 
         this.noteData = leData;
         this.player = player;
-        this.mania = mania < 0 ? PlayState.mania : mania;
+        this.mania = NoteInfo.normalizeMania(mania < 0 ? PlayState.mania : mania);
         this.ID = noteData;
         super( x, y );
 
@@ -148,88 +148,127 @@ switch (directionName)
     case 'arrowDOWN':
         pixelDirection = 1;
 
-    case 'arrowUP':
-        pixelDirection = 2;
 
-    case 'arrowRIGHT':
-        pixelDirection = 3;
-
-    default:
-        pixelDirection = 0;
-}
-
-animation.add('static', [pixelDirection]);
-animation.add('pressed', [pixelDirection + 4, pixelDirection + 8], 12, false);
-animation.add('confirm', [pixelDirection + 12, pixelDirection + 16], directionName == 'arrowUP' ? 12 : 24, false);
-}
-else
+public function reloadNote()
 {
-            frames = Paths.getSparrowAtlas( texture );
-            animation.addByPrefix( 'green', 'arrowUP' );
-            animation.addByPrefix( 'blue', 'arrowDOWN' );
-            animation.addByPrefix( 'purple', 'arrowLEFT' );
-            animation.addByPrefix( 'red', 'arrowRIGHT' );
+    var lastAnim:String = null;
 
-            antialiasing = ClientPrefs.data.antialiasing;
-            setGraphicSize( Std.int( width * 0.7 ) );
+    if (animation.curAnim != null)
+        lastAnim = animation.curAnim.name;
 
-            var safeMania:Int = Std.int(Math.max(NoteInfo.minMania, Math.min(NoteInfo.maxMania, mania)));
-var laneCount:Int = NoteInfo.getLaneCount(safeMania);
+    var safeMania:Int = NoteInfo.normalizeMania(mania);
+    var directionName:String = NoteInfo.getStrumDir(safeMania, noteData);
 
-if (noteData < 0 || noteData >= laneCount)
-    return;
+    if (PlayState.isPixelStage)
+    {
+        loadGraphic(Paths.image('pixelUI/' + texture));
 
-var lane:Int = noteData;
+        width = width / 4;
+        height = height / 5;
 
-var directionName:String = NoteInfo.strumDirs[safeMania][lane];
+        loadGraphic(
+            Paths.image('pixelUI/' + texture),
+            true,
+            Math.floor(width),
+            Math.floor(height)
+        );
 
-var staticPrefix:String = directionName;
-var pressedPrefix:String = '';
-var confirmPrefix:String = '';
+        antialiasing = false;
+        setGraphicSize(Std.int(width * PlayState.daPixelZoom));
 
-switch (directionName)
-{
-    case 'arrowLEFT':
-        pressedPrefix = 'left press';
-        confirmPrefix = 'left confirm';
+        animation.add('green', [6]);
+        animation.add('red', [7]);
+        animation.add('blue', [5]);
+        animation.add('purple', [4]);
 
-    case 'arrowDOWN':
-        pressedPrefix = 'down press';
-        confirmPrefix = 'down confirm';
+        var pixelDirection:Int = 0;
 
-    case 'arrowUP':
-        pressedPrefix = 'up press';
-        confirmPrefix = 'up confirm';
+        switch (directionName)
+        {
+            case 'arrowLEFT':
+                pixelDirection = 0;
 
-    case 'arrowRIGHT':
-        pressedPrefix = 'right press';
-        confirmPrefix = 'right confirm';
+            case 'arrowDOWN':
+                pixelDirection = 1;
+
+            case 'arrowUP':
+                pixelDirection = 2;
+
+            case 'arrowRIGHT':
+                pixelDirection = 3;
 
             default:
-        staticPrefix = 'arrowLEFT';
-        pressedPrefix = 'left press';
-        confirmPrefix = 'left confirm';
-}
-
-animation.addByPrefix('static', staticPrefix);
-animation.addByPrefix('pressed', pressedPrefix, 24, false);
-animation.addByPrefix('confirm', confirmPrefix, 24, false);
-
+                pixelDirection = 0;
         }
-        updateHitbox( );
 
-        if( lastAnim != null )
+        animation.add('static', [pixelDirection]);
+        animation.add('pressed', [pixelDirection + 4, pixelDirection + 8], 12, false);
+        animation.add(
+            'confirm',
+            [pixelDirection + 12, pixelDirection + 16],
+            directionName == 'arrowUP' ? 12 : 24,
+            false
+        );
+    }
+    else
+    {
+        frames = Paths.getSparrowAtlas(texture);
+
+        animation.addByPrefix('green', 'arrowUP');
+        animation.addByPrefix('blue', 'arrowDOWN');
+        animation.addByPrefix('purple', 'arrowLEFT');
+        animation.addByPrefix('red', 'arrowRIGHT');
+
+        antialiasing = ClientPrefs.data.antialiasing;
+        setGraphicSize(Std.int(width * 0.7));
+
+        var staticPrefix:String = directionName;
+        var pressedPrefix:String = '';
+        var confirmPrefix:String = '';
+
+        switch (directionName)
         {
-            playAnim( lastAnim, true );
+            case 'arrowLEFT':
+                pressedPrefix = 'left press';
+                confirmPrefix = 'left confirm';
+
+            case 'arrowDOWN':
+                pressedPrefix = 'down press';
+                confirmPrefix = 'down confirm';
+
+            case 'arrowUP':
+                pressedPrefix = 'up press';
+                confirmPrefix = 'up confirm';
+
+            case 'arrowRIGHT':
+                pressedPrefix = 'right press';
+                confirmPrefix = 'right confirm';
+
+            default:
+                staticPrefix = 'arrowLEFT';
+                pressedPrefix = 'left press';
+                confirmPrefix = 'left confirm';
         }
+
+        animation.addByPrefix('static', staticPrefix);
+        animation.addByPrefix('pressed', pressedPrefix, 24, false);
+        animation.addByPrefix('confirm', confirmPrefix, 24, false);
     }
 
-    public function playerPosition()
+    updateHitbox();
+
+    if (lastAnim != null)
+        playAnim(lastAnim, true);
+}
+
+    
+public function playerPosition()
 {
-    var safeMania:Int = Std.int(Math.max(NoteInfo.minMania, Math.min(NoteInfo.maxMania, mania)));
+    var safeMania:Int = NoteInfo.normalizeMania(mania);
     var laneCount:Int = NoteInfo.getLaneCount(safeMania);
 
-    var laneSpacing:Float = Note.swagWidth;
+    // Must match the note spacing used in Note.hx.
+    var laneSpacing:Float = NoteInfo.getSwagWidth(safeMania);
     var totalWidth:Float = laneSpacing * (laneCount - 1);
 
     x += (FlxG.width / 2) * player;
