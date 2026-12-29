@@ -10,6 +10,8 @@ import objects.StrumNote;
 
 import flixel.math.FlxRect;
 
+import backend.NoteInfo;
+
 using StringTools;
 
 typedef EventNote = {
