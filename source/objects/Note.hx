@@ -175,24 +175,41 @@ class Note extends FlxSprite
 		return value;
 	}
 
-	public function defaultRGB()
-	{
-		var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[noteData];
-		if(PlayState.isPixelStage) arr = ClientPrefs.data.arrowRGBPixel[noteData];
+	
+public function defaultRGB()
+{
+    if (rgbShader == null)
+        return;
 
-		if (arr != null && noteData > -1 && noteData <= arr.length)
-		{
-			rgbShader.r = arr[0];
-			rgbShader.g = arr[1];
-			rgbShader.b = arr[2];
-		}
-		else
-		{
-			rgbShader.r = 0xFFFF0000;
-			rgbShader.g = 0xFF00FF00;
-			rgbShader.b = 0xFF0000FF;
-		}
-	}
+    var arr:Array<FlxColor> = null;
+
+    if (noteData >= 0)
+    {
+        if (PlayState.isPixelStage)
+        {
+            if (noteData < ClientPrefs.data.arrowRGBPixel.length)
+                arr = ClientPrefs.data.arrowRGBPixel[noteData];
+        }
+        else
+        {
+            if (noteData < ClientPrefs.data.arrowRGB.length)
+                arr = ClientPrefs.data.arrowRGB[noteData];
+        }
+    }
+
+    if (arr != null && arr.length >= 3)
+    {
+        rgbShader.r = arr[0];
+        rgbShader.g = arr[1];
+        rgbShader.b = arr[2];
+    }
+    else
+    {
+        rgbShader.r = 0xFFFF0000;
+        rgbShader.g = 0xFF00FF00;
+        rgbShader.b = 0xFF0000FF;
+    }
+}
 
 	private function set_noteType(value:String):String {
 		noteSplashData.texture = PlayState.SONG != null ? PlayState.SONG.splashSkin : 'noteSplashes/noteSplashes';
@@ -260,19 +277,24 @@ class Note extends FlxSprite
 		this.strumTime = strumTime;
 		if(!inEditor) this.strumTime += ClientPrefs.data.noteOffset;
 
-		this.noteData = noteData;
 
-		if(noteData > -1)
+if (noteData > -1)
 {
+    var safeMania:Int = NoteInfo.normalizeMania(PlayState.mania);
+
     rgbShader = new RGBShaderReference(this, initializeGlobalRGBShader(noteData));
-    if(PlayState.SONG != null && PlayState.SONG.disableNoteRGB) rgbShader.enabled = false;
+
+    if (PlayState.SONG != null && PlayState.SONG.disableNoteRGB)
+        rgbShader.enabled = false;
+
     texture = '';
 
-    x += NoteInfo.swagWidth[PlayState.mania] * noteData;
+    // Keep note spacing consistent with the mania layout.
+    x += NoteInfo.getSwagWidth(safeMania) * noteData;
 
-    if (!isSustainNote && noteData < NoteInfo.getLaneCount(PlayState.mania))
+    if (!isSustainNote)
     {
-        var animToPlay:String = NoteInfo.arrowColors[PlayState.mania][noteData];
+        var animToPlay:String = NoteInfo.getArrowColor(safeMania, noteData);
         animation.play(animToPlay + 'Scroll');
     }
 }
@@ -292,7 +314,7 @@ class Note extends FlxSprite
 			offsetX += width / 2;
 			copyAngle = false;
 
-			animation.play(NoteInfo.arrowColors[PlayState.mania][noteData] + 'holdend');
+			animation.play(NoteInfo.getArrowColor(PlayState.mania, noteData) + 'holdend');
 			updateHitbox();
 
 			offsetX -= width / 2;
@@ -302,8 +324,8 @@ class Note extends FlxSprite
 
 			if (prevNote.isSustainNote)
 			{
-				prevNote.animation.play(NoteInfo.arrowColors[PlayState.mania][prevNote.noteData] + 'hold');
-
+				prevNote.animation.play(NoteInfo.getArrowColor(PlayState.mania, prevNote.noteData) + 'hold');
+				
 				prevNote.scale.y *= Conductor.stepCrochet / 100 * 1.05;
 				if(createdFrom != null && createdFrom.songSpeed != null) prevNote.scale.y *= createdFrom.songSpeed;
 
@@ -453,12 +475,13 @@ class Note extends FlxSprite
 		return skin;
 	}
 
-	function loadNoteAnims()
+	
+function loadNoteAnims()
 {
-    if (noteData < 0 || noteData >= 9)
+    if (noteData < 0)
         return;
 
-    var color:String = NoteInfo.arrowColors[8][noteData];
+    var color:String = NoteInfo.getArrowColor(PlayState.mania, noteData);
 
     if (isSustainNote)
     {
@@ -475,21 +498,43 @@ class Note extends FlxSprite
     updateHitbox();
 }
 
+
 function loadPixelNoteAnims()
 {
-    if (noteData < 0 || noteData >= 9)
+    if (noteData < 0)
         return;
 
-    var color:String = NoteInfo.arrowColors[8][noteData];
+    var direction:String = NoteInfo.getStrumDir(PlayState.mania, noteData);
+    var pixelDirection:Int = 0;
+
+    switch (direction)
+    {
+        case 'arrowLEFT':
+            pixelDirection = 0;
+
+        case 'arrowDOWN':
+            pixelDirection = 1;
+
+        case 'arrowUP':
+            pixelDirection = 2;
+
+        case 'arrowRIGHT':
+            pixelDirection = 3;
+
+        default:
+            pixelDirection = 0;
+    }
+
+    var color:String = NoteInfo.getArrowColor(PlayState.mania, noteData);
 
     if (isSustainNote)
     {
-        animation.add(color + 'holdend', [noteData + 4], 24, true);
-        animation.add(color + 'hold', [noteData], 24, true);
+        animation.add(color + 'holdend', [pixelDirection + 4], 24, true);
+        animation.add(color + 'hold', [pixelDirection], 24, true);
     }
     else
     {
-        animation.add(color + 'Scroll', [noteData + 4], 24, true);
+        animation.add(color + 'Scroll', [pixelDirection + 4], 24, true);
     }
 }
 				
