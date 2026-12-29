@@ -434,33 +434,46 @@ class Note extends FlxSprite
 		return skin;
 	}
 
-	function loadNoteAnims() {
-		if (colArray[noteData] == null)
-			return;
+	function loadNoteAnims()
+{
+    if (noteData < 0 || noteData >= 9)
+        return;
 
-		if (isSustainNote)
-		{
-			attemptToAddAnimationByPrefix('purpleholdend', 'pruple end hold', 24, true); // this fixes some retarded typo from the original note .FLA
-			animation.addByPrefix(colArray[noteData] + 'holdend', colArray[noteData] + ' hold end', 24, true);
-			animation.addByPrefix(colArray[noteData] + 'hold', colArray[noteData] + ' hold piece', 24, true);
-		}
-		else animation.addByPrefix(colArray[noteData] + 'Scroll', colArray[noteData] + '0');
+    var color:String = NoteInfo.arrowColors[8][noteData];
 
-		setGraphicSize(Std.int(width * 0.7));
-		updateHitbox();
-	}
+    if (isSustainNote)
+    {
+        attemptToAddAnimationByPrefix('purpleholdend', 'pruple end hold', 24, true);
+        animation.addByPrefix(color + 'holdend', color + ' hold end', 24, true);
+        animation.addByPrefix(color + 'hold', color + ' hold piece', 24, true);
+    }
+    else
+    {
+        animation.addByPrefix(color + 'Scroll', color + '0');
+    }
 
-	function loadPixelNoteAnims() {
-		if (colArray[noteData] == null)
-			return;
+    setGraphicSize(Std.int(width * 0.7));
+    updateHitbox();
+}
 
-		if(isSustainNote)
-		{
-			animation.add(colArray[noteData] + 'holdend', [noteData + 4], 24, true);
-			animation.add(colArray[noteData] + 'hold', [noteData], 24, true);
-		} else animation.add(colArray[noteData] + 'Scroll', [noteData + 4], 24, true);
-	}
+function loadPixelNoteAnims()
+{
+    if (noteData < 0 || noteData >= 9)
+        return;
 
+    var color:String = NoteInfo.arrowColors[8][noteData];
+
+    if (isSustainNote)
+    {
+        animation.add(color + 'holdend', [noteData + 4], 24, true);
+        animation.add(color + 'hold', [noteData], 24, true);
+    }
+    else
+    {
+        animation.add(color + 'Scroll', [noteData + 4], 24, true);
+    }
+}
+				
 	function attemptToAddAnimationByPrefix(name:String, prefix:String, framerate:Float = 24, doLoop:Bool = true)
 	{
 		var animFrames = [];
