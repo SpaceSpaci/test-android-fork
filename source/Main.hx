@@ -36,6 +36,8 @@ import backend.ALSoftConfig; // Just to make sure DCE doesn't remove this, since
 
 import backend.Highscore;
 
+import backend.NoteInfo;
+
 // NATIVE API STUFF, YOU CAN IGNORE THIS AND SCROLL //
 #if (linux && !debug)
 @:cppInclude('./external/gamemode_client.h')
@@ -86,7 +88,9 @@ class Main extends Sprite
 		#end
 		Mods.loadTopMod();
 
-		FlxG.save.bind('funkin', CoolUtil.getSavePath());
+NoteInfo.callAll();
+
+FlxG.save.bind('funkin', CoolUtil.getSavePath());
 		CoolUtil.grabOldScores();
 		Highscore.load();
 
