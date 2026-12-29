@@ -1425,6 +1425,7 @@ class PlayState extends MusicBeatState
     private var noteTypes:Array<String> = [];
     private var eventsPushed:Array<String> = [];
     private var totalColumns:Int = 4;
+    public static var mania:Int = backend.NoteInfo.defaultMania;
 
     private function generateSong( ):Void
     {
