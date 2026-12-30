@@ -17,8 +17,8 @@ class NoteLayer extends FlxBasic
 	static inline var CONFIRM_FPS:Float = 24;
 
 	public var store:NoteStore;
-    public var skin(default, null):NoteSkin;
-
+    public var skin:NoteSkin;
+	
 // Dynamic Mania mapping
     public var maniaKeys:Int = 4;
     public var sourceLaneMap:Array<Array<Int>> = [];
