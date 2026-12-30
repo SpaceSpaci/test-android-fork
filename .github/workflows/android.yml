@@ -24,7 +24,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '17'
 
       - name: Set up Android NDK
         id: ndk
@@ -33,19 +33,6 @@ jobs:
           ndk-version: r21e
           link-to-sdk: true
 
-      - name: Install Haxe dependencies
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/.haxelib"
-          haxelib setup "$GITHUB_WORKSPACE/.haxelib"
-          haxelib install hmm
-          haxelib run hmm install
-
-      - name: Initialize Lime submodules
-        run: |
-          cd "$GITHUB_WORKSPACE/.haxelib/lime/git"
-          git submodule sync --recursive
-          git submodule update --init --recursive
-      
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
@@ -62,23 +49,33 @@ jobs:
             libxrandr-dev \
             libpipewire-0.3-dev
 
+      - name: Install Haxe dependencies
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/.haxelib"
+          haxelib setup "$GITHUB_WORKSPACE/.haxelib"
+          haxelib install hmm
+          haxelib run hmm install
+
+      - name: Initialize Lime submodules
+        run: |
+          cd "$GITHUB_WORKSPACE/.haxelib/lime/git"
+          git submodule sync --recursive
+          git submodule update --init --recursive
+
       - name: Compile hxcpp build tool
         run: |
-          cd .haxelib/hxcpp/git/tools/hxcpp
+          cd "$GITHUB_WORKSPACE/.haxelib/hxcpp/git/tools/hxcpp"
           haxe compile.hxml
 
-      - name: Rebuild Lime native libraries
-        run: |
-          haxelib run lime rebuild cpp -release
-
       - name: Configure Android
-        env:
-          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
-          haxelib run lime config ANDROID_NDK_ROOT "$ANDROID_NDK_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "${{ steps.ndk.outputs.ndk-path }}"
           haxelib run lime config JAVA_HOME "$JAVA_HOME"
           haxelib run lime config ANDROID_SETUP true
+
+      - name: Rebuild Lime for Android
+        run: haxelib run lime rebuild android -release
 
       - name: Build APK
         run: haxelib run lime build android -debug
