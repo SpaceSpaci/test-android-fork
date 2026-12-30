@@ -301,9 +301,20 @@ class PlayState extends MusicBeatState
         playbackRate = ClientPrefs.getGameplaySetting( 'songspeed' );
 
         keysArray = [];
+
+var laneControls:Array<String> = [
+    'note_left',
+    'note_down',
+    'note_up',
+    'note_right'
+];
+
 for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
 {
-    keysArray.push('note_' + NoteInfo.getStrumDir(PlayState.mania, i));
+    if (i < 4)
+        keysArray.push(laneControls[i]);
+    else
+        keysArray.push('note_' + i);
 }
 
         strumsBlocked = [
@@ -1741,10 +1752,13 @@ for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
                 if( ClientPrefs.data.middleScroll )
                 {
                     babyArrow.x += 310;
-                    if( i > 1 )
-                    { // Up and Right
-                        babyArrow.x += FlxG.width / 2 + 25;
-                    }
+                    var laneCount:Int = NoteInfo.getLaneCount(PlayState.mania);
+var middleSplit:Int = Std.int(Math.ceil(laneCount / 2));
+
+if( laneCount > 2 && i >= middleSplit )
+{
+    babyArrow.x += FlxG.width / 2 + 25;
+}
                 }
                 opponentStrums.add( babyArrow );
             }
@@ -3124,14 +3138,15 @@ private function keyPressed( key:Int )
     var plrInputNotes:Array<Note> = notes.members.filter( function( n:Note ):Bool
     {
         var canHit:Bool = n != null
-            && n.noteData >= 0
-            && n.noteData < strumsBlocked.length
-            && !strumsBlocked[n.noteData]
-            && n.canBeHit
-            && n.mustPress
-            && !n.tooLate
-            && !n.wasGoodHit
-            && !n.blockHit;
+    && n.noteData >= 0
+    && n.noteData < strumsBlocked.length
+    && n.noteData < playerStrums.length
+    && !strumsBlocked[n.noteData]
+    && n.canBeHit
+    && n.mustPress
+    && !n.tooLate
+    && !n.wasGoodHit
+    && !n.blockHit;
 
         return canHit && !n.isSustainNote && n.noteData == key;
     } );
