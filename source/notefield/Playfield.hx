@@ -430,7 +430,8 @@ function peekTarget(k:Int):Float
         curI[source] = 0;
     }
 }		
-   public function press(k:Int, pos:Float):Bool
+   
+public function press(k:Int, pos:Float):Bool
 {
     if (k < 0 || k >= maniaKeys)
         return false;
@@ -511,10 +512,11 @@ function peekTarget(k:Int):Float
 
         game.health += 0.023 * game.healthGain;
 
-        if (k < game.playerStrums.length)
+        // Confirm the player receptor.
+        if (k < game.playerStrums.members.length)
         {
-            var strum:objects.StrumNote = game.playerStrums.members[k];
-			
+            var strum = game.playerStrums.members[k];
+
             if (strum != null)
                 strum.playConfirm();
         }
