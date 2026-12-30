@@ -685,27 +685,61 @@ function miss(k:Int, n:Int):Void
         game.codenameMiss(null, k);
     }
 }
-		
-	function sing(t:Float, bot:Bool):Void
-	{
-		var keys:Int = store.keys;
-		for (l in 0...(bot ? store.laneCount : keys)) {
-			var hit:Float = store.lastBefore(l, t);
-			var len:Float = store.lastLen;
-			var holding:Bool = len > 0 && hit + len > t;
-			if (hit <= seen[l] && !holding) continue;
-			var fresh:Bool = hit > seen[l];
-			seen[l] = hit;
-			var ch:Character = l < keys ? game.dad : game.boyfriend;
-			if(ch == null) continue;
-			if (fresh) {
-				ch.playAnim(SINGS[(l % keys) % 4], true);
-				game.callOnLuas(l < keys ? 'opponentNoteHit' : 'goodNoteHit', [-1, l % keys, '', false]);
-				game.codenameHit(null, l % keys, l >= keys, l < keys);
-			}
-			ch.holdTimer = 0;
-		}
-	}
+	
+function sing(t:Float, bot:Bool):Void
+{
+    var keys:Int = store.keys;
+
+    for (l in 0...(bot ? store.laneCount : keys))
+    {
+        var hit:Float = store.lastBefore(l, t);
+        var len:Float = store.lastLen;
+        var holding:Bool = len > 0 && hit + len > t;
+
+        if (hit <= seen[l] && !holding)
+            continue;
+
+        var fresh:Bool = hit > seen[l];
+        seen[l] = hit;
+
+        var isOpponent:Bool = l < keys;
+        var lane:Int = l % keys;
+        var ch:Character = isOpponent ? game.dad : game.boyfriend;
+
+        if (ch == null)
+            continue;
+
+        if (fresh)
+        {
+            ch.playAnim(SINGS[lane % 4], true);
+
+            var callback:String = isOpponent
+                ? 'opponentNoteHit'
+                : 'goodNoteHit';
+
+            var args:Array<Dynamic> = [-1, lane, '', false];
+
+            var result:Dynamic = game.callOnLuas(callback, args);
+
+            if (result != psychlua.LuaUtils.Function_Stop
+                && result != psychlua.LuaUtils.Function_StopHScript
+                && result != psychlua.LuaUtils.Function_StopAll)
+            {
+                game.callOnHScript(callback, [null]);
+            }
+
+            game.codenameHit(
+                null,
+                lane,
+                !isOpponent,
+                isOpponent
+            );
+        }
+
+        if (holding)
+            ch.holdTimer = 0;
+    }
+}
 
 	function stats(t:Float, bot:Bool):Void
 	{
