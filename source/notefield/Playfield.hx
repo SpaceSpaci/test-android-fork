@@ -558,11 +558,15 @@ function miss(k:Int, n:Int):Void
         return;
 
     if (game.instakillOnMiss)
-    {
+{
+    if (game.vocals != null)
         game.vocals.volume = 0;
+
+    if (game.opponentVocals != null)
         game.opponentVocals.volume = 0;
-        @:privateAccess game.doDeathCheck(true);
-    }
+
+    @:privateAccess game.doDeathCheck(true);
+}
 
     var last:Int = game.combo;
     game.combo = 0;
@@ -589,6 +593,7 @@ function miss(k:Int, n:Int):Void
         }
     }
 
+    if (game.vocals != null)
     game.vocals.volume = 0;
 
     // Notify scripts once for every missed cached note.
