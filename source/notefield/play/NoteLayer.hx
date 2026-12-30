@@ -100,6 +100,8 @@ class NoteLayer extends FlxBasic
 		for (l in 0...store.laneCount) {
 			hitT.push(Math.NEGATIVE_INFINITY);
 			hitLen.push(0);
+			lastHit.push(Math.NEGATIVE_INFINITY);
+            lastLen.push(0);
 			splashT.push(Math.NEGATIVE_INFINITY);
 			pressT.push(Math.NEGATIVE_INFINITY);
 			pressed.push(false);
@@ -132,6 +134,7 @@ class NoteLayer extends FlxBasic
 
         sourceLaneMap[side * maniaKeys + mappedLane].push(sourceLane);
     }
+	rebuildSkin(maniaKeys);
 }
 
 	function rebuildSkin(newKeys:Int):Void
