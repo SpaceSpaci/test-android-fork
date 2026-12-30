@@ -214,7 +214,23 @@ public function rebuildMania(newMania:Int):Void
         ].push(sourceLane);
     }
 
-    // Rebuild visual mapping without resetting judgement cursors.
+    // Preserve playback position.
+    skipBefore = store.songTime;
+    layer.skipBefore = skipBefore;
+
+    // Reposition judgement cursors without resetting
+    // previous hit history or active sustain chains.
+    curB = [];
+    curI = [];
+
+    var startBlock:Int = store.blockAt(skipBefore);
+
+    for (i in 0...store.laneCount)
+    {
+        curB.push(startBlock);
+        curI.push(0);
+    }
+
     layer.rebuildManiaMapping(newMania);
 
     layer.strumX = [];
