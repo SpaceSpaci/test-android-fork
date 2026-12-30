@@ -373,6 +373,13 @@ function play(elapsed:Float, time:Float):Void
             return Math.POSITIVE_INFINITY;
         }
 
+		if (l < 0 || l >= lanes.length)
+{
+    curB[l]++;
+    curI[l] = 0;
+    continue;
+}
+
         pl = lanes[l];
 
         if (pl == null)
