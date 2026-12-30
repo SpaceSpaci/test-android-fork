@@ -270,7 +270,13 @@ public function defaultRGB()
 
 		this.prevNote = prevNote;
         this.originalNoteData = noteData;
-		this.originalMania = PlayState.mania;
+        this.originalMania = PlayState.mania;
+
+if (isSustainNote && prevNote != null && prevNote != this)
+{
+    this.originalNoteData = prevNote.originalNoteData;
+    this.originalMania = prevNote.originalMania;
+}
         isSustainNote = sustainNote;
 		this.inEditor = inEditor;
 		this.moves = false;
