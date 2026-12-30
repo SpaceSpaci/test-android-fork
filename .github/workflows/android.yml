@@ -71,7 +71,8 @@ jobs:
             libgl1-mesa-dev \
             libglu1-mesa-dev \
             libasound2-dev \
-            libpulse-dev
+            libpulse-dev \
+            libudev-dev
 
       - name: Compile hxcpp build tool
         run: |
