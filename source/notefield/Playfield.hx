@@ -636,6 +636,8 @@ function sing(t:Float, bot:Bool):Void
         var isOpponent:Bool = l < keys;
         var lane:Int = l % keys;
         var ch:Character = isOpponent ? game.dad : game.boyfriend;
+if (ch == null)
+    continue;
 
         if (ch == null)
             continue;
