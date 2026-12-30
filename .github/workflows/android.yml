@@ -33,6 +33,12 @@ jobs:
           ndk-version: r21e
           link-to-sdk: true
 
+      - name: Test hxcpp Git checkout
+        run: |
+          git clone https://github.com/FunkinCrew/hxcpp.git /tmp/hxcpp-test
+          git -C /tmp/hxcpp-test checkout --detach 88242477c3e9ab6e0e0712df7503375d7f0c0b59
+          git -C /tmp/hxcpp-test rev-parse HEAD
+
       - name: Install Haxe dependencies
         run: |
           mkdir -p "$GITHUB_WORKSPACE/.haxelib"
