@@ -11,6 +11,7 @@ import notefield.play.NoteBlock;
 import notefield.play.NoteBlock.LaneData;
 import objects.Character;
 import backend.Song;
+import backend.Conductor;
 
 // no Note objects in here, they were too slow lmao
 class Playfield
