@@ -131,6 +131,46 @@ class NoteLayer extends FlxBasic
     }
 }
 
+	function rebuildSkin(newKeys:Int):Void
+{
+    var splashes:Bool = skin != null && skin.splash.length > 0;
+
+    for (f in frames)
+        f.destroy();
+
+    frames = [];
+
+    if (graphic != null)
+    {
+        graphic.persist = false;
+        graphic.destroy();
+        graphic = null;
+    }
+
+    if (skin != null)
+        skin.dispose();
+
+    skin = new NoteSkin(newKeys, splashes);
+
+    graphic = FlxGraphic.fromBitmapData(skin.atlas, false, null, false);
+    graphic.persist = true;
+    graphic.destroyOnNoUse = false;
+
+    var r:Vector<Float> = skin.rects;
+
+    for (i in 0...Std.int(r.length / 4))
+    {
+        var f:FlxFrame = @:privateAccess new FlxFrame(graphic);
+        f.frame = FlxRect.get(
+            r[i * 4],
+            r[i * 4 + 1],
+            r[i * 4 + 2],
+            r[i * 4 + 3]
+        );
+        frames.push(f);
+    }
+}
+
 	inline function mine(l:Int):Bool
 		return manual && l >= store.keys;
 
