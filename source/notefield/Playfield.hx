@@ -606,7 +606,7 @@ function miss(k:Int, n:Int):Void
             game.callOnHScript('noteMiss', [null]);
         }
 
-        game.codenameMiss(null, k);
+        game.codenameMiss(null, k, false);
     }
 }
 	
