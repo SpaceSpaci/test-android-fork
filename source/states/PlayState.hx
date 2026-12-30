@@ -1720,6 +1720,147 @@ for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
 
     public var skipArrowStartTween:Bool = false; // for lua
 
+  public function changeMania(newMania:Int):Void
+{
+    newMania = NoteInfo.normalizeMania(newMania);
+
+    if (newMania == mania)
+        return;
+
+    var oldMania:Int = mania;
+
+    mania = newMania;
+    totalColumns = NoteInfo.getLaneCount(mania);
+
+    // Rebuild input controls.
+    keysArray = [];
+
+    var laneControls:Array<String> = [
+        'note_left',
+        'note_down',
+        'note_up',
+        'note_right'
+    ];
+
+    for (i in 0...totalColumns)
+    {
+        if (i < 4)
+            keysArray.push(laneControls[i]);
+        else
+            keysArray.push('note_' + i);
+    }
+
+    strumsBlocked = [
+        for (i in 0...totalColumns)
+            false
+    ];
+
+    // Remap already spawned notes.
+    if (notes != null)
+    {
+        for (note in notes.members)
+        {
+            if (note != null)
+                remapNoteMania(note, oldMania, newMania);
+        }
+    }
+
+    // Remap notes that haven't spawned yet.
+    for (note in unspawnNotes)
+    {
+        if (note != null)
+            remapNoteMania(note, oldMania, newMania);
+    }
+
+    // Destroy old receptors.
+    for (strum in strumLineNotes.members)
+    {
+        if (strum != null)
+            strum.destroy();
+    }
+
+    strumLineNotes.clear();
+    opponentStrums.clear();
+    playerStrums.clear();
+
+    // Generate the new receptor layout.
+    generateStaticArrows(0);
+    generateStaticArrows(1);
+
+    // Refresh script receptor positions and retain the original offset.
+    for (i in 0...playerStrums.length)
+    {
+        var strum:StrumNote = playerStrums.members[i];
+        setOnScripts('defaultPlayerStrumX' + i, strum.x);
+        setOnScripts('defaultPlayerStrumY' + i, strum.y);
+        strum.x -= 48;
+    }
+
+    for (i in 0...opponentStrums.length)
+    {
+        var strum:StrumNote = opponentStrums.members[i];
+        setOnScripts('defaultOpponentStrumX' + i, strum.x);
+        setOnScripts('defaultOpponentStrumY' + i, strum.y);
+        strum.x -= 48;
+    }
+
+    // Rebuild cached chart rendering and lane mapping.
+    if (playfield != null)
+        playfield.rebuildMania(mania);
+}
+
+private function remapNoteMania(
+    note:Note,
+    oldMania:Int,
+    newMania:Int
+):Void
+{
+    if (note.originalNoteData < 0)
+        note.originalNoteData = note.noteData;
+
+    if (note.originalMania < 0)
+        note.originalMania = oldMania;
+
+    if (note.originalMustPress == null)
+        note.originalMustPress = note.mustPress;
+
+    var sourceMania:Int = NoteInfo.normalizeMania(note.originalMania);
+
+    var sourceCount:Int = NoteInfo.getLaneCount(sourceMania);
+    var targetCount:Int = NoteInfo.getLaneCount(newMania);
+
+    note.noteData = NoteInfo.mapLane(
+        note.originalNoteData,
+        sourceCount,
+        targetCount
+    );
+
+    note.ID = note.noteData;
+    note.mustPress = note.originalMustPress == true;
+
+    note.defaultRGB();
+    note.reloadNote();
+
+    var color:String = NoteInfo.getArrowColor(
+        newMania,
+        note.noteData
+    );
+
+    if (!note.isSustainNote)
+    {
+        note.animation.play(color + 'Scroll', true);
+    }
+    else
+    {
+        var holdAnimation:String =
+            note.nextNote != null && note.nextNote.isSustainNote
+            ? color + 'hold'
+            : color + 'holdend';
+
+        note.animation.play(holdAnimation, true);
+    }
+}
+
     private function generateStaticArrows( player:Int ):Void
     {
         var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
