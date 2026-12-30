@@ -427,7 +427,7 @@ function peekTarget(k:Int):Float
     if (k < 0 || k >= maniaKeys)
         return false;
 
-    if (k < game.strumsBlocked.length && game.strumsBlocked[k])
+    if (k >= game.strumsBlocked.length || game.strumsBlocked[k])
         return false;
 
     var firstTime:Float = peekTarget(k);
@@ -437,20 +437,42 @@ function peekTarget(k:Int):Float
         return false;
 
     var target:Int = maniaKeys + k;
-    var hitAny:Bool = false;
+    var handledAny:Bool = false;
 
     for (source in mappedSourceLanes[target])
     {
         var t:Float = peekSource(source);
 
-        // Only notes occurring together are judged by this press.
         if (Math.abs(t - firstTime) > 0.01)
             continue;
 
         if (Math.abs(t - pos) > Conductor.safeZoneOffset)
             continue;
 
+        handledAny = true;
+
+        var callbackArgs:Array<Dynamic> = [-1, k, '', false];
+
+        var result:Dynamic = game.callOnLuas(
+            'goodNoteHitPre',
+            callbackArgs
+        );
+
+        if (result != psychlua.LuaUtils.Function_Stop
+            && result != psychlua.LuaUtils.Function_StopHScript
+            && result != psychlua.LuaUtils.Function_StopAll)
+        {
+            result = game.callOnHScript(
+                'goodNoteHitPre',
+                [null]
+            );
+        }
+
+        if (result == psychlua.LuaUtils.Function_Stop)
+            continue;
+
         var data:LaneData = pl;
+
         var len:Float = data.lens != null
             ? data.lens[curI[source]]
             : 0;
@@ -479,21 +501,39 @@ function peekTarget(k:Int):Float
 
         game.health += 0.023 * game.healthGain;
 
-        var ch:Character = game.boyfriend;
+        if (game.vocals != null)
+            game.vocals.volume = 1;
 
-        if (ch != null)
+        if (k < game.playerStrums.length)
         {
-            ch.playAnim(SINGS[k % 4], true);
-            ch.holdTimer = 0;
+            var strum:StrumNote = game.playerStrums.members[k];
+
+            if (strum != null)
+                strum.playConfirm();
         }
 
-        game.callOnLuas('goodNoteHit', [-1, k, '', false]);
-        game.codenameHit(null, k, true, false);
+        if (game.boyfriend != null)
+        {
+            game.boyfriend.playAnim(SINGS[k % 4], true);
+            game.boyfriend.holdTimer = 0;
+        }
 
-        hitAny = true;
+        result = game.callOnLuas(
+            'goodNoteHit',
+            callbackArgs
+        );
+
+        if (result != psychlua.LuaUtils.Function_Stop
+            && result != psychlua.LuaUtils.Function_StopHScript
+            && result != psychlua.LuaUtils.Function_StopAll)
+        {
+            game.callOnHScript('goodNoteHit', [null]);
+        }
+
+        game.codenameHit(null, k, true, false);
     }
 
-    return hitAny;
+    return handledAny;
 }
 
 	// a bunch of notes flew by this frame, count em all at once
