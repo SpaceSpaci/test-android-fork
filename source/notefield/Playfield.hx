@@ -511,9 +511,6 @@ function peekTarget(k:Int):Float
 
         game.health += 0.023 * game.healthGain;
 
-        if (game.vocals != null)
-            game.vocals.volume = 1;
-
         if (k < game.playerStrums.length)
         {
             var strum:objects.StrumNote = game.playerStrums.members[k];
