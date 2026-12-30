@@ -40,6 +40,15 @@ jobs:
           haxelib install hmm
           haxelib run hmm install
 
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwayland-dev \
+            libwayland-bin \
+            wayland-protocols \
+            libxkbcommon-dev
+
       - name: Rebuild Lime native libraries
         run: |
           haxelib run lime rebuild cpp -release
