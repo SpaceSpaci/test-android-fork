@@ -40,6 +40,12 @@ jobs:
           haxelib install hmm
           haxelib run hmm install
 
+      - name: Initialize Lime submodules
+        run: |
+          cd "$GITHUB_WORKSPACE/.haxelib/lime/git"
+          git submodule sync --recursive
+          git submodule update --init --recursive
+
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
