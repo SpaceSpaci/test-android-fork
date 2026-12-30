@@ -359,6 +359,12 @@ function play(elapsed:Float, time:Float):Void
     while (curB[l] < blocks.length)
     {
         var b:NoteBlock = blocks[curB[l]];
+		if (b == null)
+{
+    curB[l]++;
+    curI[l] = 0;
+    continue;
+}
         var lanes:Array<LaneData> = b.lanes;
 
         if (lanes == null)
