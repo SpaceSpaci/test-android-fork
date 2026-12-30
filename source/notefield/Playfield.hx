@@ -46,6 +46,8 @@ class Playfield
 	var holdEnd:Array<Float> = [];
 	var maniaKeys:Int = 4;
     var mappedSourceLanes:Array<Array<Int>> = [];
+	var middleScroll:Bool = false;
+    var selectedSource:Int = -1;
 	var skipBefore:Float = Math.NEGATIVE_INFINITY;
 	var pl:LaneData;
 	var wasBot:Bool;
@@ -144,6 +146,7 @@ class Playfield
 
 		var down:Bool = ClientPrefs.data.downScroll;
 		var middle:Bool = ClientPrefs.data.middleScroll;
+		middleScroll = middle;
 		var splashes:Bool = ClientPrefs.data.splashAlpha > 0;
 		var keys:Int = store.keys;
 		layer = new NoteLayer(store, new NoteSkin(keys, splashes));
@@ -170,6 +173,8 @@ class Playfield
 			holdEnd.push(Math.NEGATIVE_INFINITY);
 		}
 		wasBot = game.cpuControlled;
+
+		rebuildMania(backend.NoteInfo.normalizeMania(PlayState.mania));
 
 		if (ClientPrefs.data.showNoteStats) {
 			statsTxt = new FlxText(10, 0, 460, '', 16);
@@ -206,6 +211,9 @@ class Playfield
         mappedSourceLanes[side * maniaKeys + targetLane].push(sourceLane);
     }
 
+    skipBefore = store.songTime;
+    layer.skipBefore = skipBefore;
+
     seen = [];
     curB = [];
     curI = [];
@@ -214,12 +222,24 @@ class Playfield
     for (i in 0...store.laneCount)
     {
         seen.push(Math.NEGATIVE_INFINITY);
-        curB.push(store.blockAt(store.songTime));
+        curB.push(0);
         curI.push(0);
         holdEnd.push(Math.NEGATIVE_INFINITY);
     }
 
     layer.rebuildManiaMapping(newMania);
+
+    layer.strumX = [];
+
+    for (side in 0...2)
+    {
+        for (k in 0...maniaKeys)
+        {
+            layer.strumX.push(
+                Lanes.strumX(maniaKeys, k, side, middleScroll)
+            );
+        }
+    }
 }
 
 	static function mergeFor(speed:Float):Float
@@ -248,102 +268,224 @@ class Playfield
 	}
 
 	function play(elapsed:Float, time:Float):Void
-	{
-		var keys:Int = store.keys;
-		var late:Float = time - Conductor.safeZoneOffset;
-		var binds:Array<String> = @:privateAccess game.keysArray;
-		for(k in 0...keys) {
-			var l:Int = keys + k;
-			var down:Bool = k < binds.length && Controls.instance.pressed(binds[k]);
-			layer.pressed[l] = down;
+{
+    var late:Float = time - Conductor.safeZoneOffset;
+    var binds:Array<String> = @:privateAccess game.keysArray;
 
-			if(holdEnd[l] > time) {
-				if(down) {
-					if(game.boyfriend != null) game.boyfriend.holdTimer = 0;
-					game.health += 0.023 * game.healthGain * elapsed * 1000 * game.playbackRate / Conductor.stepCrochet;
-				} else {
-					// let go too early, we'll let it slide
-					if(holdEnd[l] - time > Conductor.stepCrochet) miss(k, 1);
-					holdEnd[l] = Math.NEGATIVE_INFINITY;
-					layer.hitLen[l] = 0;
-				}
-			}
+    for (k in 0...maniaKeys)
+    {
+        var target:Int = maniaKeys + k;
+        var down:Bool = k < binds.length
+            && Controls.instance.pressed(binds[k]);
 
-			var n:Int = 0;
-			while(peek(l) < late) {
-				var j:Int = pl.lowerBound(late);
-				n += j - curI[l];
-				curI[l] = j;
-			}
-			if(n > 0) miss(k, n);
-		}
-	}
+        var holding:Bool = false;
+        var released:Bool = false;
+
+        for (source in mappedSourceLanes[target])
+        {
+            layer.pressed[source] = down;
+
+            if (holdEnd[source] > time)
+            {
+                if (down)
+                {
+                    holding = true;
+                }
+                else
+                {
+                    if (holdEnd[source] - time > Conductor.stepCrochet)
+                        released = true;
+
+                    holdEnd[source] = Math.NEGATIVE_INFINITY;
+                    layer.hitLen[source] = 0;
+                }
+            }
+        }
+
+        if (holding && down)
+        {
+            if (game.boyfriend != null)
+                game.boyfriend.holdTimer = 0;
+
+            game.health += 0.023 * game.healthGain
+                * elapsed * 1000 * game.playbackRate
+                / Conductor.stepCrochet;
+        }
+
+        if (released)
+            miss(k, 1);
+
+        var missed:Int = 0;
+
+        while (peekTarget(k) < late)
+        {
+            if (selectedSource < 0)
+                break;
+
+            curI[selectedSource]++;
+            missed++;
+        }
+
+        if (missed > 0)
+            miss(k, missed);
+    }
+}
 
 	// next note nobody judged in this lane, lane data goes in pl
-	function peek(l:Int):Float
-	{
-		var blocks:Array<NoteBlock> = store.blocks;
-		while(curB[l] < blocks.length) {
-			var b:NoteBlock = blocks[curB[l]];
-			var lanes:Array<LaneData> = b.lanes;
-			if (lanes == null) {
-				// stream already threw it out, nothing to judge
-				if(b.endMs < store.songTime - 2000) {
-					curB[l]++;
-					curI[l] = 0;
-					continue;
-				}
-				return Math.POSITIVE_INFINITY;
-			}
-			pl = lanes[l];
-			if (curI[l] == 0 && skipBefore > b.startMs) curI[l] = pl.lowerBound(skipBefore);
-			if(curI[l] < pl.n) return pl.times[curI[l]];
-			curB[l]++;
-			curI[l] = 0;
-		}
-		return Math.POSITIVE_INFINITY;
-	}
+	function peekSource(l:Int):Float
+{
+    var blocks:Array<NoteBlock> = store.blocks;
+
+    while (curB[l] < blocks.length)
+    {
+        var b:NoteBlock = blocks[curB[l]];
+        var lanes:Array<LaneData> = b.lanes;
+
+        if (lanes == null)
+        {
+            if (b.endMs < store.songTime - 2000)
+            {
+                curB[l]++;
+                curI[l] = 0;
+                continue;
+            }
+
+            return Math.POSITIVE_INFINITY;
+        }
+
+        pl = lanes[l];
+
+        if (pl == null)
+        {
+            curB[l]++;
+            curI[l] = 0;
+            continue;
+        }
+
+        if (curI[l] == 0 && skipBefore > b.startMs)
+            curI[l] = pl.lowerBound(skipBefore);
+
+        if (curI[l] < pl.n)
+            return pl.times[curI[l]];
+
+        curB[l]++;
+        curI[l] = 0;
+    }
+
+    return Math.POSITIVE_INFINITY;
+}
+
+function peekTarget(k:Int):Float
+{
+    selectedSource = -1;
+
+    var target:Int = maniaKeys + k;
+    if (target < 0 || target >= mappedSourceLanes.length)
+        return Math.POSITIVE_INFINITY;
+
+    var earliest:Float = Math.POSITIVE_INFINITY;
+
+    for (source in mappedSourceLanes[target])
+    {
+        var t:Float = peekSource(source);
+
+        if (t < earliest)
+        {
+            earliest = t;
+            selectedSource = source;
+        }
+    }
+
+    return earliest;
+}
 
 	public function skipTo(t:Float):Void
-	{
-		skipBefore = t;
-		layer.skipBefore = t;
-		var b:Int = store.blockAt(t);
-		for(l in store.keys...store.laneCount) {
-			curB[l] = b;
-			curI[l] = 0;
-		}
-	}
+{
+    skipBefore = t;
+    layer.skipBefore = t;
+
+    var b:Int = store.blockAt(t);
+
+    for (source in store.keys...store.laneCount)
+    {
+        curB[source] = b;
+        curI[source] = 0;
+    }
+}
 
 	public function press(k:Int, pos:Float):Bool
-	{
-		var l:Int = store.keys + k;
-		if(l >= store.laneCount || game.strumsBlocked[k] == true) return false;
-		layer.pressT[l] = pos;
-		var t:Float = peek(l);
-		if(Math.abs(t - pos) > Conductor.safeZoneOffset) return false;
+{
+    if (k < 0 || k >= maniaKeys)
+        return false;
 
-		var len:Float = pl.lens != null ? pl.lens[curI[l]] : 0;
-		curI[l]++;
-		layer.hits[l].push(t);
-		layer.hitT[l] = pos;
-		layer.hitLen[l] = len > 0 ? t + len - pos : 0;
-		holdEnd[l] = len > 0 ? t + len : Math.NEGATIVE_INFINITY;
+    if (k < game.strumsBlocked.length && game.strumsBlocked[k])
+        return false;
 
-		if(game.combo < 2147483647) game.combo++; // no more 9999 cap, just dont wrap negative
-		var r:backend.Rating = @:privateAccess game.popUpScore(null, Math.abs(t - pos + ClientPrefs.data.ratingOffset));
-		if(r.noteSplash) layer.splashT[l] = pos;
-		game.health += 0.023 * game.healthGain;
+    var firstTime:Float = peekTarget(k);
 
-		var ch:Character = game.boyfriend;
-		if(ch != null) {
-			ch.playAnim(SINGS[k % 4], true);
-			ch.holdTimer = 0;
-		}
-		game.callOnLuas('goodNoteHit', [-1, k, '', false]);
-		game.codenameHit(null, k, true, false);
-		return true;
-	}
+    if (selectedSource < 0
+        || Math.abs(firstTime - pos) > Conductor.safeZoneOffset)
+        return false;
+
+    var target:Int = maniaKeys + k;
+    var hitAny:Bool = false;
+
+    for (source in mappedSourceLanes[target])
+    {
+        var t:Float = peekSource(source);
+
+        // Only notes occurring together are judged by this press.
+        if (Math.abs(t - firstTime) > 0.01)
+            continue;
+
+        if (Math.abs(t - pos) > Conductor.safeZoneOffset)
+            continue;
+
+        var data:LaneData = pl;
+        var len:Float = data.lens != null
+            ? data.lens[curI[source]]
+            : 0;
+
+        curI[source]++;
+
+        layer.pressT[source] = pos;
+        layer.hits[source].push(t);
+        layer.hitT[source] = pos;
+        layer.hitLen[source] = len > 0 ? t + len - pos : 0;
+
+        holdEnd[source] = len > 0
+            ? t + len
+            : Math.NEGATIVE_INFINITY;
+
+        if (game.combo < 2147483647)
+            game.combo++;
+
+        var rating:backend.Rating = @:privateAccess game.popUpScore(
+            null,
+            Math.abs(t - pos + ClientPrefs.data.ratingOffset)
+        );
+
+        if (rating.noteSplash)
+            layer.splashT[source] = pos;
+
+        game.health += 0.023 * game.healthGain;
+
+        var ch:Character = game.boyfriend;
+
+        if (ch != null)
+        {
+            ch.playAnim(SINGS[k % 4], true);
+            ch.holdTimer = 0;
+        }
+
+        game.callOnLuas('goodNoteHit', [-1, k, '', false]);
+        game.codenameHit(null, k, true, false);
+
+        hitAny = true;
+    }
+
+    return hitAny;
+}
 
 	// a bunch of notes flew by this frame, count em all at once
 	function miss(k:Int, n:Int):Void
