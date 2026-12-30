@@ -46,10 +46,12 @@ jobs:
           git submodule sync --recursive
           git submodule update --init --recursive
 
+      
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
+            build-essential \
             libwayland-dev \
             libwayland-bin \
             wayland-protocols \
@@ -65,8 +67,12 @@ jobs:
             libxss-dev \
             libxfixes-dev \
             libxrender-dev \
-            libxtst-dev
-          
+            libxtst-dev \
+            libgl1-mesa-dev \
+            libglu1-mesa-dev \
+            libasound2-dev \
+            libpulse-dev
+
       - name: Compile hxcpp build tool
         run: |
           cd .haxelib/hxcpp/git/tools/hxcpp
