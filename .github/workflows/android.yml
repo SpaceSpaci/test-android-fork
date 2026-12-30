@@ -59,6 +59,7 @@ jobs:
             libxext-dev \
             libxcursor-dev \
             libxi-dev \
+            libxrandr-dev \
             libpipewire-0.3-dev
 
       - name: Compile hxcpp build tool
