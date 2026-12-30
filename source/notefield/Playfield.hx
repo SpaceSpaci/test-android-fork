@@ -429,82 +429,7 @@ function peekTarget(k:Int):Float
         curB[source] = b;
         curI[source] = 0;
     }
-}
-
-	public function press(k:Int, pos:Float):Bool
-{
-    if (k < 0 || k >= maniaKeys)
-        return false;
-
-    if (k >= game.strumsBlocked.length || game.strumsBlocked[k])
-        return false;
-
-    var firstTime:Float = peekTarget(k);
-
-    if (selectedSource < 0
-        || Math.abs(firstTime - pos) > Conductor.safeZoneOffset)
-        return false;
-
-    var target:Int = maniaKeys + k;
-    var handledAny:Bool = false;
-
-    for (source in mappedSourceLanes[target])
-    {
-        var t:Float = peekSource(source);
-
-        if (Math.abs(t - firstTime) > 0.01)
-            continue;
-
-        if (Math.abs(t - pos) > Conductor.safeZoneOffset)
-            continue;
-
-        handledAny = true;
-
-        var callbackArgs:Array<Dynamic> = [-1, k, '', false];
-
-        var result:Dynamic = game.callOnLuas(
-            'goodNoteHitPre',
-            callbackArgs
-        );
-
-        if (result != psychlua.LuaUtils.Function_Stop
-            && result != psychlua.LuaUtils.Function_StopHScript
-            && result != psychlua.LuaUtils.Function_StopAll)
-        {
-            result = game.callOnHScript(
-                'goodNoteHitPre',
-                [null]
-            );
-        }
-
-        if (result == psychlua.LuaUtils.Function_Stop)
-            continue;
-
-        var data:LaneData = pl;
-
-        var len:Float = data.lens != null
-            ? data.lens[curI[source]]
-            : 0;
-
-        curI[source]++;
-
-        layer.pressT[source] = pos;
-        layer.hits[source].push(t);
-        layer.hitT[source] = pos;
-        layer.hitLen[source] = len > 0 ? t + len - pos : 0;
-
-        holdEnd[source] = len > 0
-            ? t + len
-            : Math.NEGATIVE_INFINITY;
-
-        if (game.combo < 2147483647)
-            game.combo++;
-
-        var rating:backend.Rating = @:privateAccess game.popUpScore(
-            null,
-            Math.abs(t - pos + ClientPrefs.data.ratingOffset)
-        );
-		
+}		
    public function press(k:Int, pos:Float):Bool
 {
     if (k < 0 || k >= maniaKeys)
@@ -591,8 +516,8 @@ function peekTarget(k:Int):Float
 
         if (k < game.playerStrums.length)
         {
-            var strum:StrumNote = game.playerStrums.members[k];
-
+            var strum:objects.StrumNote = game.playerStrums.members[k];
+			
             if (strum != null)
                 strum.playConfirm();
         }
