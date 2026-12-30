@@ -276,7 +276,7 @@ public function rebuildMania(newMania:Int):Void
 		stats(time, bot);
 	}
 
-function play(time:Float, elapsed:Float):Void
+function play(elapsed:Float, time:Float):Void
 {
     var late:Float = time - Conductor.safeZoneOffset;
     var binds:Array<String> = @:privateAccess game.keysArray;
