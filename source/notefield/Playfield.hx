@@ -484,9 +484,10 @@ public function press(k:Int, pos:Float):Bool
 
         var data:LaneData = pl;
 
-        var len:Float = data.lens != null
-            ? data.lens[curI[source]]
-            : 0;
+        var len:Float = (data.lens != null
+        && curI[source] < data.lens.length)
+         ? data.lens[curI[source]]
+         : 0;
 
         curI[source]++;
 
