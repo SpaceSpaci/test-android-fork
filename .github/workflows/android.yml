@@ -49,14 +49,14 @@ jobs:
             wayland-protocols \
             libxkbcommon-dev
 
-      - name: Rebuild Lime native libraries
-        run: |
-          haxelib run lime rebuild cpp -release
-          
       - name: Compile hxcpp build tool
         run: |
           cd .haxelib/hxcpp/git/tools/hxcpp
           haxe compile.hxml
+
+      - name: Rebuild Lime native libraries
+        run: |
+          haxelib run lime rebuild cpp -release
 
       - name: Configure Android
         env:
