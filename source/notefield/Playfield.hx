@@ -352,19 +352,36 @@ function play(elapsed:Float, time:Float):Void
 }
 
 	// next note nobody judged in this lane, lane data goes in pl
-	function peekSource(l:Int):Float
+	
+function peekSource(l:Int):Float
 {
+    if (store == null || store.blocks == null)
+        return Math.POSITIVE_INFINITY;
+
+    if (l < 0 || l >= store.laneCount
+        || l >= curB.length
+        || l >= curI.length)
+        return Math.POSITIVE_INFINITY;
+
     var blocks:Array<NoteBlock> = store.blocks;
+
+    if (curB[l] < 0)
+        curB[l] = 0;
+
+    if (curI[l] < 0)
+        curI[l] = 0;
 
     while (curB[l] < blocks.length)
     {
         var b:NoteBlock = blocks[curB[l]];
-		if (b == null)
-{
-    curB[l]++;
-    curI[l] = 0;
-    continue;
-}
+
+        if (b == null)
+        {
+            curB[l]++;
+            curI[l] = 0;
+            continue;
+        }
+
         var lanes:Array<LaneData> = b.lanes;
 
         if (lanes == null)
@@ -379,16 +396,16 @@ function play(elapsed:Float, time:Float):Void
             return Math.POSITIVE_INFINITY;
         }
 
-		if (l < 0 || l >= lanes.length)
-{
-    curB[l]++;
-    curI[l] = 0;
-    continue;
-}
+        if (l >= lanes.length)
+        {
+            curB[l]++;
+            curI[l] = 0;
+            continue;
+        }
 
         pl = lanes[l];
 
-        if (pl == null)
+        if (pl == null || pl.times == null || pl.n <= 0)
         {
             curB[l]++;
             curI[l] = 0;
@@ -396,9 +413,17 @@ function play(elapsed:Float, time:Float):Void
         }
 
         if (curI[l] == 0 && skipBefore > b.startMs)
+        {
             curI[l] = pl.lowerBound(skipBefore);
 
-        if (curI[l] < pl.n)
+            if (curI[l] < 0)
+                curI[l] = 0;
+
+            if (curI[l] > pl.n)
+                curI[l] = pl.n;
+        }
+
+        if (curI[l] < pl.n && curI[l] < pl.times.length)
             return pl.times[curI[l]];
 
         curB[l]++;
@@ -448,13 +473,23 @@ function peekTarget(k:Int):Float
    
 public function press(k:Int, pos:Float):Bool
 {
+    if (game == null || store == null || layer == null)
+        return false;
+
     if (k < 0 || k >= maniaKeys)
         return false;
 
-    if (k >= game.strumsBlocked.length)
+    if (game.strumsBlocked == null
+        || k >= game.strumsBlocked.length
+        || game.strumsBlocked[k])
         return false;
 
-    if (game.strumsBlocked[k])
+    var target:Int = maniaKeys + k;
+
+    if (mappedSourceLanes == null
+        || target < 0
+        || target >= mappedSourceLanes.length
+        || mappedSourceLanes[target] == null)
         return false;
 
     var firstTime:Float = peekTarget(k);
@@ -463,11 +498,28 @@ public function press(k:Int, pos:Float):Bool
         || Math.abs(firstTime - pos) > Conductor.safeZoneOffset)
         return false;
 
-    var target:Int = maniaKeys + k;
     var hitAny:Bool = false;
 
     for (source in mappedSourceLanes[target])
     {
+        // Validate source lane.
+        if (source < 0 || source >= store.laneCount)
+            continue;
+
+        if (source >= curI.length || source >= curB.length)
+            continue;
+
+        if (source >= holdEnd.length)
+            continue;
+
+        // Validate layer arrays.
+        if (source >= layer.pressT.length
+            || source >= layer.hits.length
+            || source >= layer.hitT.length
+            || source >= layer.hitLen.length
+            || source >= layer.splashT.length)
+            continue;
+
         var t:Float = peekSource(source);
 
         if (Math.abs(t - firstTime) > 0.01)
@@ -475,6 +527,17 @@ public function press(k:Int, pos:Float):Bool
 
         if (Math.abs(t - pos) > Conductor.safeZoneOffset)
             continue;
+
+        var data:LaneData = pl;
+
+        if (data == null || data.times == null
+            || curI[source] < 0
+            || curI[source] >= data.n
+            || curI[source] >= data.times.length)
+            continue;
+
+        if (layer.hits[source] == null)
+            layer.hits[source] = [];
 
         var callbackArgs:Array<Dynamic> = [-1, k, '', false];
 
@@ -497,19 +560,19 @@ public function press(k:Int, pos:Float):Bool
         if (result == psychlua.LuaUtils.Function_Stop)
             continue;
 
-        var data:LaneData = pl;
-
-        var len:Float = (data.lens != null
-        && curI[source] < data.lens.length)
-         ? data.lens[curI[source]]
-         : 0;
+        var len:Float = (
+            data.lens != null
+            && curI[source] < data.lens.length
+        ) ? data.lens[curI[source]] : 0;
 
         curI[source]++;
 
         layer.pressT[source] = pos;
         layer.hits[source].push(t);
         layer.hitT[source] = pos;
-        layer.hitLen[source] = len > 0 ? t + len - pos : 0;
+        layer.hitLen[source] = len > 0
+            ? t + len - pos
+            : 0;
 
         holdEnd[source] = len > 0
             ? t + len
@@ -523,13 +586,15 @@ public function press(k:Int, pos:Float):Bool
             Math.abs(t - pos + ClientPrefs.data.ratingOffset)
         );
 
-        if (rating.noteSplash)
+        if (rating != null && rating.noteSplash)
             layer.splashT[source] = pos;
 
         game.health += 0.023 * game.healthGain;
 
-        // Confirm the player receptor.
-        if (k < game.playerStrums.members.length)
+        // Confirm player receptor.
+        if (game.playerStrums != null
+            && game.playerStrums.members != null
+            && k < game.playerStrums.members.length)
         {
             var strum = game.playerStrums.members[k];
 
