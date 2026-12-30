@@ -55,6 +55,7 @@ class Note extends FlxSprite
 
 	public var strumTime:Float = 0;
 	public var noteData:Int = 0;
+	public var originalNoteData:Int = -1;
 
 	public var mustPress:Bool = false;
 	public var canBeHit:Bool = false;
@@ -267,6 +268,8 @@ public function defaultRGB()
 			prevNote = this;
 
 		this.prevNote = prevNote;
+        this.originalNoteData = noteData;
+        isSustainNote = sustainNote;
 		isSustainNote = sustainNote;
 		this.inEditor = inEditor;
 		this.moves = false;
