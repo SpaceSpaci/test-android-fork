@@ -34,10 +34,11 @@ class FlashingState extends MusicBeatState
 
 		final keys = ["Yes", "No"];
 		for (i in 0...keys.length) {
-			final button = new FlxText(0, 0, FlxG.width, keys[i]);
+			// width 0 = the text is only as wide as the word, so Yes and No don't overlap
+			final button = new FlxText(0, 0, 0, keys[i]);
 			button.setFormat(Paths.font("jetbrains.ttf"), 32, FlxColor.WHITE, CENTER);
+			button.x = (FlxG.width / 2) + (128 * i) - 80 - (button.width / 2);
 			button.y = (warnText.y + warnText.height) + 24;
-			button.x += (128 * i) - 80;
 			texts.add(button);
 		}
 
@@ -58,7 +59,14 @@ class FlashingState extends MusicBeatState
 			isYes = !isYes;
 			updateItems();
 		}
-		if (controls.ACCEPT || back) {
+
+		var tapped:Int = getTappedButton();
+		if (tapped != -1) {
+			isYes = (tapped == 0);
+			updateItems();
+		}
+
+		if (controls.ACCEPT || back || tapped != -1) {
 			leftState = true;
 			FlxTransitionableState.skipNextTransIn = true;
 			FlxTransitionableState.skipNextTransOut = true;
@@ -82,6 +90,34 @@ class FlashingState extends MusicBeatState
 			}
 		}
 		super.update(elapsed);
+	}
+
+	// returns 0 for Yes, 1 for No, -1 for nothing
+	function getTappedButton():Int
+	{
+		#if FLX_TOUCH
+		for (touch in FlxG.touches.list)
+			if (touch.justPressed)
+				return buttonAt(touch.x, touch.y);
+		#end
+
+		#if FLX_MOUSE
+		if (FlxG.mouse.justPressed)
+			return buttonAt(FlxG.mouse.x, FlxG.mouse.y);
+		#end
+
+		return -1;
+	}
+
+	function buttonAt(px:Float, py:Float):Int
+	{
+		final pad:Float = 24; // bigger tap area for fingers
+		for (i in 0...2) {
+			final b = texts.members[i + 1];
+			if (px >= b.x - pad && px <= b.x + b.width + pad && py >= b.y - pad && py <= b.y + b.height + pad)
+				return i;
+		}
+		return -1;
 	}
 
 	function updateItems() {
