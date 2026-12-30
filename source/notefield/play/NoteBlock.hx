@@ -1,55 +1,53 @@
 package notefield.play;
 
+
 class LaneData
 {
-	public var n:Int = 0;
+    public var n:Int = 0;
+    public var times:Array<Float>;
+    public var cum:Array<Float>;
+    public var lens:Array<Float>;
 
-	public var times:Array<Float>;
+    public function new() {}
 
-	public var cum:Array<Float>;
-
-	public var lens:Array<Float>;
-
-	public function new() {}
-
-	
-public inline function lowerBound(t:Float):Int
-{
-    if (times == null || n <= 0)
-        return 0;
-
-    var count:Int = n;
-
-    if (count > times.length)
-        count = times.length;
-
-    var lo:Int = 0;
-    var hi:Int = count;
-
-    while (lo < hi)
+    public inline function lowerBound(t:Float):Int
     {
-        var mid:Int = (lo + hi) >>> 1;
+        if (times == null || n <= 0)
+            return 0;
 
-        if (times[mid] < t)
-            lo = mid + 1;
-        else
-            hi = mid;
+        var count:Int = n;
+
+        if (count > times.length)
+            count = times.length;
+
+        var lo:Int = 0;
+        var hi:Int = count;
+
+        while (lo < hi)
+        {
+            var mid:Int = (lo + hi) >>> 1;
+
+            if (times[mid] < t)
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+
+        return lo;
     }
 
-    return lo;
-}
+    public inline function notesBefore(i:Int):Float
+    {
+        if (cum == null || cum.length == 0 || i <= 0)
+            return 0;
 
-public inline function notesBefore(i:Int):Float
-{
-    if (cum == null || cum.length == 0 || i <= 0)
-        return 0;
+        var index:Int = i - 1;
 
-    var index:Int = i - 1;
+        if (index >= cum.length)
+            index = cum.length - 1;
 
-    if (index >= cum.length)
-        index = cum.length - 1;
-
-    return cum[index];
+        return cum[index];
+    }
 }
 
 class NoteBlock
