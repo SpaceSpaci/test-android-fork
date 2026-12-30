@@ -185,10 +185,12 @@ class Playfield
 		}
 	}
 
-	public function rebuildMania(newMania:Int):Void
+	
+public function rebuildMania(newMania:Int):Void
 {
     maniaKeys = backend.NoteInfo.getLaneCount(newMania);
 
+    // Rebuild source-to-target lane mapping.
     mappedSourceLanes = [];
 
     for (i in 0...(maniaKeys * 2))
@@ -208,27 +210,14 @@ class Playfield
             maniaKeys
         );
 
-        mappedSourceLanes[side * maniaKeys + targetLane].push(sourceLane);
+        mappedSourceLanes[side * maniaKeys + targetLane]
+            .push(sourceLane);
     }
 
-    skipBefore = store.songTime;
-    layer.skipBefore = skipBefore;
-
-    seen = [];
-    curB = [];
-    curI = [];
-    holdEnd = [];
-
-    for (i in 0...store.laneCount)
-    {
-        seen.push(Math.NEGATIVE_INFINITY);
-        curB.push(0);
-        curI.push(0);
-        holdEnd.push(Math.NEGATIVE_INFINITY);
-    }
-
+    // Rebuild NoteLayer using the new Mania.
     layer.rebuildManiaMapping(newMania);
 
+    // Rebuild receptor positions.
     layer.strumX = [];
 
     for (side in 0...2)
