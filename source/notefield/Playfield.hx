@@ -495,6 +495,82 @@ function peekTarget(k:Int):Float
             null,
             Math.abs(t - pos + ClientPrefs.data.ratingOffset)
         );
+		
+   public function press(k:Int, pos:Float):Bool
+{
+    if (k < 0 || k >= maniaKeys)
+        return false;
+
+    if (k >= game.strumsBlocked.length)
+        return false;
+
+    if (game.strumsBlocked[k])
+        return false;
+
+    var firstTime:Float = peekTarget(k);
+
+    if (selectedSource < 0
+        || Math.abs(firstTime - pos) > Conductor.safeZoneOffset)
+        return false;
+
+    var target:Int = maniaKeys + k;
+    var hitAny:Bool = false;
+
+    for (source in mappedSourceLanes[target])
+    {
+        var t:Float = peekSource(source);
+
+        if (Math.abs(t - firstTime) > 0.01)
+            continue;
+
+        if (Math.abs(t - pos) > Conductor.safeZoneOffset)
+            continue;
+
+        var callbackArgs:Array<Dynamic> = [-1, k, '', false];
+
+        // Pre-hit callbacks.
+        var result:Dynamic = game.callOnLuas(
+            'goodNoteHitPre',
+            callbackArgs
+        );
+
+        if (result != psychlua.LuaUtils.Function_Stop
+            && result != psychlua.LuaUtils.Function_StopHScript
+            && result != psychlua.LuaUtils.Function_StopAll)
+        {
+            result = game.callOnHScript(
+                'goodNoteHitPre',
+                [null]
+            );
+        }
+
+        if (result == psychlua.LuaUtils.Function_Stop)
+            continue;
+
+        var data:LaneData = pl;
+
+        var len:Float = data.lens != null
+            ? data.lens[curI[source]]
+            : 0;
+
+        curI[source]++;
+
+        layer.pressT[source] = pos;
+        layer.hits[source].push(t);
+        layer.hitT[source] = pos;
+        layer.hitLen[source] = len > 0 ? t + len - pos : 0;
+
+        holdEnd[source] = len > 0
+            ? t + len
+            : Math.NEGATIVE_INFINITY;
+
+        if (game.combo < 2147483647)
+            game.combo++;
+
+        var rating:backend.Rating = @:privateAccess game.popUpScore(
+            null,
+            Math.abs(t - pos + ClientPrefs.data.ratingOffset)
+        );
 
         if (rating.noteSplash)
             layer.splashT[source] = pos;
@@ -518,6 +594,7 @@ function peekTarget(k:Int):Float
             game.boyfriend.holdTimer = 0;
         }
 
+        // Post-hit callbacks.
         result = game.callOnLuas(
             'goodNoteHit',
             callbackArgs
@@ -527,15 +604,19 @@ function peekTarget(k:Int):Float
             && result != psychlua.LuaUtils.Function_StopHScript
             && result != psychlua.LuaUtils.Function_StopAll)
         {
-            game.callOnHScript('goodNoteHit', [null]);
+            game.callOnHScript(
+                'goodNoteHit',
+                [null]
+            );
         }
 
         game.codenameHit(null, k, true, false);
+
+        hitAny = true;
     }
 
-    return handledAny;
+    return hitAny;
 }
-
 	// a bunch of notes flew by this frame, count em all at once
 	function miss(k:Int, n:Int):Void
 	{
