@@ -2584,6 +2584,16 @@ if( laneCount > 2 && i >= middleSplit )
                         }
                 }
                 reloadHealthBarColors( );
+        
+                    case 'Change Mania':
+                var requestedMania:Int = Std.parseInt( value1 );
+
+                if( Math.isNaN( requestedMania ) )
+                    requestedMania = NoteInfo.defaultMania + 1;
+
+                requestedMania = NoteInfo.normalizeMania( requestedMania - 1 );
+
+                changeMania( requestedMania );
 
             case 'Change Scroll Speed':
                 if( songSpeedType != "constant" )
