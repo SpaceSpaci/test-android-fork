@@ -541,7 +541,9 @@ for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
             } catch( e )
             {
                 trace( 'chart cache failed: $e' );
+                #if( LUA_ALLOWED || HSCRIPT_ALLOWED )
                 addTextToDebug( 'Chart cache failed, using normal notes: $e', FlxColor.RED );
+                #end
                 playfield = null;
                 // .thr has no json notes to fall back on
                 if( notefield.Playfield.stash != null )
