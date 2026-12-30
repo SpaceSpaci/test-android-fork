@@ -111,45 +111,6 @@ if (arr != null && arr.length >= 3)
     }
 
     public function reloadNote( )
-    {
-        var lastAnim:String = null;
-        if( animation.curAnim != null )
-            lastAnim = animation.curAnim.name;
-
-        if( PlayState.isPixelStage )
-        {
-            loadGraphic( Paths.image( 'pixelUI/' + texture ) );
-            width = width / 4;
-            height = height / 5;
-            loadGraphic( Paths.image( 'pixelUI/' + texture ), true, Math.floor( width ), Math.floor( height ) );
-
-            antialiasing = false;
-            setGraphicSize( Std.int( width * PlayState.daPixelZoom ) );
-
-            animation.add( 'green', [6] );
-            animation.add( 'red', [7] );
-            animation.add( 'blue', [5] );
-            animation.add( 'purple', [4] );
-            var safeMania:Int = Std.int(Math.max(NoteInfo.minMania, Math.min(NoteInfo.maxMania, mania)));
-var laneCount:Int = NoteInfo.getLaneCount(safeMania);
-var lane:Int = noteData;
-
-if (lane < 0 || lane >= laneCount)
-    lane = 0;
-
-var directionName:String = NoteInfo.strumDirs[safeMania][lane];
-var pixelDirection:Int = 0;
-
-switch (directionName)
-{
-    case 'arrowLEFT':
-        pixelDirection = 0;
-
-    case 'arrowDOWN':
-        pixelDirection = 1;
-
-
-public function reloadNote()
 {
     var lastAnim:String = null;
 
@@ -260,7 +221,6 @@ public function reloadNote()
     if (lastAnim != null)
         playAnim(lastAnim, true);
 }
-
     
 public function playerPosition()
 {
