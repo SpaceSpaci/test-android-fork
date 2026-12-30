@@ -40,21 +40,9 @@ jobs:
           haxelib install hmm
           haxelib run hmm install
 
-      - name: Restore Lime native library
+      - name: Rebuild Lime native libraries
         run: |
-          LIME_NDLL=$(find "$GITHUB_WORKSPACE/.haxelib" \
-            -path '*/lime/*/ndll/Linux64/lime.ndll' \
-            -type f -print -quit)
-
-          if [ -z "$LIME_NDLL" ]; then
-            echo "ERROR: Lime Linux64 lime.ndll was not found."
-            find "$GITHUB_WORKSPACE/.haxelib/lime" -maxdepth 5 -type f
-            exit 1
-          fi
-
-          mkdir -p "$GITHUB_WORKSPACE/.haxelib/lime/git/ndll/Linux64"
-          cp "$LIME_NDLL" "$GITHUB_WORKSPACE/.haxelib/lime/git/ndll/Linux64/lime.ndll"
-          echo "Restored Lime native library from: $LIME_NDLL"
+          haxelib run lime rebuild cpp -release
           
       - name: Compile hxcpp build tool
         run: |
