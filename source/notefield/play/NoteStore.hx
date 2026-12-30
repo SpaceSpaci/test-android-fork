@@ -175,30 +175,65 @@ class NoteStore
 		}
 		return found;
 	}
-
-	public function passed(t:Float, side:Int):Float
-	{
-		if (blocks.length == 0) return 0;
-		var k:Int = blockAt(t);
-		var b:NoteBlock = blocks[k];
-		var lanes:Array<LaneData> = b.lanes;
-		if(t >= b.endMs) return b.before[side] + (side == OPP ? entry.blocks[k].opp : entry.blocks[k].player);
-		if(lanes == null) {
-			var f:Float = Math.max(0, Math.min(1, (t - b.startMs) / Math.max(1, b.endMs - b.startMs)));
-			return b.before[side] + f * (side == OPP ? entry.blocks[k].opp : entry.blocks[k].player);
-		}
-		var n:Float = b.before[side];
-		var from:Int = side == OPP ? 0 : keys;
-		for(l in from...from + keys) {
-			var lane:LaneData = lanes[l];
-			n += lane.notesBefore(lane.lowerBound(t));
-		}
-		return n;
-	}
-
-	public var lastLen(default, null):Float = 0;
-
 	
+public function passed(t:Float, side:Int):Float
+{
+    if (blocks == null || blocks.length == 0)
+        return 0;
+
+    if (side != OPP && side != PLAYER)
+        return 0;
+
+    var k:Int = blockAt(t);
+
+    if (k < 0 || k >= blocks.length)
+        return 0;
+
+    var b:NoteBlock = blocks[k];
+
+    if (b == null || b.before == null || side >= b.before.length)
+        return 0;
+
+    var base:Float = b.before[side];
+
+    var sideCount:Float = side == OPP
+        ? entry.blocks[k].opp
+        : entry.blocks[k].player;
+
+    if (t >= b.endMs)
+        return base + sideCount;
+
+    var lanes:Array<LaneData> = b.lanes;
+
+    if (lanes == null)
+    {
+        var duration:Float = Math.max(1, b.endMs - b.startMs);
+        var fraction:Float = Math.max(0, Math.min(1, (t - b.startMs) / duration));
+
+        return base + fraction * sideCount;
+    }
+
+    var from:Int = side == OPP ? 0 : keys;
+    var total:Float = base;
+
+    for (l in from...(from + keys))
+    {
+        if (l < 0 || l >= lanes.length)
+            continue;
+
+        var lane:LaneData = lanes[l];
+
+        if (lane == null)
+            continue;
+
+        total += lane.notesBefore(lane.lowerBound(t));
+    }
+
+    return total;
+}
+
+	public var lastLen(default, null):Float = 0;	
+
 public function lastBefore(lane:Int, t:Float):Float
 {
     lastLen = 0;
@@ -220,7 +255,7 @@ public function lastBefore(lane:Int, t:Float):Float
 
         var lanes:Array<LaneData> = block.lanes;
 
-        // An unloaded block cannot safely provide note information.
+        // An unloaded block has unknown note data.
         if (lanes == null)
             return Math.NEGATIVE_INFINITY;
 
@@ -255,15 +290,30 @@ public function lastBefore(lane:Int, t:Float):Float
 
     return Math.NEGATIVE_INFINITY;
 }
+	
+public function dispose():Void
+{
+    if (streaming)
+    {
+        stop = true;
+        wake.release();
 
-	public function dispose():Void
-	{
-		if(streaming) {
-			stop = true;
-			wake.release();
-			threadDone.wait(5);
-			streaming = false;
-		}
-		for (b in blocks) b.lanes = null;
-	}
+        if (threadDone != null)
+        {
+            threadDone.wait();
+
+            threadDone = null;
+        }
+
+        streaming = false;
+    }
+
+    for (b in blocks)
+    {
+        if (b != null)
+            b.lanes = null;
+    }
+
+    chartNotesLoaded = 0;
 }
+
