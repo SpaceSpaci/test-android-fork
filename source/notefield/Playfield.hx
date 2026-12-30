@@ -628,34 +628,64 @@ function peekTarget(k:Int):Float
     return hitAny;
 }
 	// a bunch of notes flew by this frame, count em all at once
-	function miss(k:Int, n:Int):Void
-	{
-		if(game.instakillOnMiss) {
-			game.vocals.volume = 0;
-			game.opponentVocals.volume = 0;
-			@:privateAccess game.doDeathCheck(true);
-		}
-		var last:Int = game.combo;
-		game.combo = 0;
-		game.health -= 0.1 * n * game.healthLoss;
-		game.songScore -= 10 * n;
-		game.songMisses += n;
-		game.totalPlayed += n;
-		game.RecalculateRating(true);
+function miss(k:Int, n:Int):Void
+{
+    if (n <= 0)
+        return;
 
-		var ch:Character = game.boyfriend;
-		if(ch != null && ch.hasMissAnimations) {
-			ch.playAnim(SINGS[k % 4] + 'miss', true);
-			if(last > 5 && game.gf != null && game.gf.hasAnimation('sad')) {
-				game.gf.playAnim('sad');
-				game.gf.specialAnim = true;
-			}
-		}
-		game.vocals.volume = 0;
-		game.callOnLuas('noteMiss', [-1, k, '', false]);
-		game.codenameMiss(null, k);
-	}
+    if (game.instakillOnMiss)
+    {
+        game.vocals.volume = 0;
+        game.opponentVocals.volume = 0;
+        @:privateAccess game.doDeathCheck(true);
+    }
 
+    var last:Int = game.combo;
+    game.combo = 0;
+
+    game.health -= game.pressMissDamage * n * game.healthLoss;
+    game.songScore -= 10 * n;
+
+    if (!game.endingSong)
+        game.songMisses += n;
+
+    game.totalPlayed += n;
+    game.RecalculateRating(true);
+
+    var ch:Character = game.boyfriend;
+
+    if (ch != null && ch.hasMissAnimations)
+    {
+        ch.playAnim(SINGS[k % 4] + 'miss', true);
+
+        if (last > 5 && game.gf != null && game.gf.hasAnimation('sad'))
+        {
+            game.gf.playAnim('sad');
+            game.gf.specialAnim = true;
+        }
+    }
+
+    game.vocals.volume = 0;
+
+    // Notify scripts once for every missed cached note.
+    for (i in 0...n)
+    {
+        var result:Dynamic = game.callOnLuas(
+            'noteMiss',
+            [-1, k, '', false]
+        );
+
+        if (result != psychlua.LuaUtils.Function_Stop
+            && result != psychlua.LuaUtils.Function_StopHScript
+            && result != psychlua.LuaUtils.Function_StopAll)
+        {
+            game.callOnHScript('noteMiss', [null]);
+        }
+
+        game.codenameMiss(null, k);
+    }
+}
+		
 	function sing(t:Float, bot:Bool):Void
 	{
 		var keys:Int = store.keys;
