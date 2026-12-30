@@ -314,6 +314,6 @@ public function dispose():Void
             b.lanes = null;
     }
 
-    chartNotesLoaded = 0;
+        chartNotesLoaded = 0;
 }
-
+}
