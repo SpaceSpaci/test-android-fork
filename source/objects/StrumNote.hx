@@ -118,8 +118,20 @@ public function reloadNote( )
         lastAnim = animation.curAnim.name;
 
     var safeMania:Int = NoteInfo.normalizeMania(mania);
-    var directionName:String = NoteInfo.getStrumDir(safeMania, noteData);
+    var laneCount:Int = NoteInfo.getLaneCount(safeMania);
+var safeLane:Int = noteData;
 
+if (safeLane < 0)
+    safeLane = 0;
+
+if (safeLane >= laneCount)
+    safeLane = laneCount - 1;
+
+var directionName:String = NoteInfo.getStrumDir(
+    safeMania,
+    safeLane
+);
+    
     if (PlayState.isPixelStage)
     {
         loadGraphic(Paths.image('pixelUI/' + texture));
