@@ -116,6 +116,7 @@ class NoteSkin
 
 	public var splashOff(default, null):Array<Array<Array<Float>>> = [];
 	public var splashFps(default, null):Array<Int> = [22, 26];
+	public var splashesEnabled(default, null):Bool;
 
 	public var scale(default, null):Float;
 	public var keys(default, null):Int;
@@ -127,6 +128,7 @@ class NoteSkin
 	public function new(keys:Int, splashes:Bool)
 	{
 		this.keys = keys;
+		this.splashesEnabled = splashes;
 		scale = Lanes.scale(keys);
 		var fallback:Sparrow = Sparrow.load(objects.Note.defaultNoteSkin);
 		var picked:Sparrow = Sparrow.load(objects.Note.defaultNoteSkin + objects.Note.getNoteSkinPostfix());
