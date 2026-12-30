@@ -66,7 +66,10 @@ class NoteLayer extends FlxBasic
 	var quads:Int = 0;
 
 	var lastHit:Array<Float> = [];
-	var lastLen:Array<Float> = [];
+    var lastLen:Array<Float> = [];
+
+    var targetLastHit:Array<Float> = [];
+    var targetLastLen:Array<Float> = [];
 
 	// manual play, Playfield fills these
 	public var manual:Bool = false;
@@ -198,178 +201,340 @@ class NoteLayer extends FlxBasic
 	}
 
 	public function render(songTime:Float):Void
-	{
-		drawnNotes = 0;
-		skippedNotes = 0;
-		mergedNotes = 0;
-		var keys:Int = store.keys;
-		for (l in 0...store.laneCount) {
-			if(mine(l)) {
-				lastHit[l] = hitT[l];
-				lastLen[l] = hitLen[l];
-				continue;
-			}
-			lastHit[l] = store.lastBefore(l, songTime);
-			lastLen[l] = store.lastLen;
-		}
-		for (side in 0...2) {
-			quads = 0;
-			indices = sideIndices[side];
-			transforms = sideTransforms[side];
-			if (side == NoteStore.PLAYER || showOpponent) {
-				for (k in 0...keys) drawStrum(side * keys + k, songTime);
-				if(showNotes) for(k in 0...keys) drawLane(side * keys + k, songTime);
-				if (side == NoteStore.PLAYER ? splashPlayer : splashOpp) for (k in 0...keys) drawSplash(side * keys + k, songTime);
-			}
-			indices.length = quads;
-			transforms.length = quads * 6;
-			sideQuads[side] = quads;
-		}
-		if(drawnNotes > maxDrawn) maxDrawn = drawnNotes;
-		if(skippedNotes > maxSkipped) maxSkipped = skippedNotes;
-		if(mergedNotes > maxMerged) maxMerged = mergedNotes;
-	}
+{
+    drawnNotes = 0;
+    skippedNotes = 0;
+    mergedNotes = 0;
+
+    for (l in 0...store.laneCount)
+    {
+        if (mine(l))
+        {
+            lastHit[l] = hitT[l];
+            lastLen[l] = hitLen[l];
+        }
+        else
+        {
+            lastHit[l] = store.lastBefore(l, songTime);
+            lastLen[l] = store.lastLen;
+        }
+    }
+
+    targetLastHit = [];
+    targetLastLen = [];
+
+    for (target in 0...(maniaKeys * 2))
+    {
+        var latest:Float = Math.NEGATIVE_INFINITY;
+        var length:Float = 0;
+
+        for (source in sourceLaneMap[target])
+        {
+            if (lastHit[source] > latest)
+            {
+                latest = lastHit[source];
+                length = lastLen[source];
+            }
+        }
+
+        targetLastHit.push(latest);
+        targetLastLen.push(length);
+    }
+
+    for (side in 0...2)
+    {
+        quads = 0;
+        indices = sideIndices[side];
+        transforms = sideTransforms[side];
+
+        if (side == NoteStore.PLAYER || showOpponent)
+        {
+            for (k in 0...maniaKeys)
+            {
+                var target:Int = side * maniaKeys + k;
+
+                drawStrum(target, songTime);
+
+                if (showNotes)
+                {
+                    for (source in sourceLaneMap[target])
+                        drawLane(target, source, songTime);
+                }
+
+                if (side == NoteStore.PLAYER ? splashPlayer : splashOpp)
+                {
+                    for (source in sourceLaneMap[target])
+                        drawSplash(source, target, songTime);
+                }
+            }
+        }
+
+        indices.length = quads;
+        transforms.length = quads * 6;
+        sideQuads[side] = quads;
+    }
+
+    if (drawnNotes > maxDrawn) maxDrawn = drawnNotes;
+    if (skippedNotes > maxSkipped) maxSkipped = skippedNotes;
+    if (mergedNotes > maxMerged) maxMerged = mergedNotes;
+}
 
 	inline function centreX(l:Int):Float
-	{
-		var k:Int = l % store.keys;
-		return strumX[l] + skin.tileW[skin.strum[k]] / 2;
-	}
+{
+    var k:Int = l % maniaKeys;
+    return strumX[l] + skin.tileW[skin.strum[k]] / 2;
+}
 
-	inline function centreY(l:Int):Float
-		return strumY + skin.tileH[skin.strum[l % store.keys]] / 2;
-
+inline function centreY(l:Int):Float
+{
+    return strumY + skin.tileH[skin.strum[l % maniaKeys]] / 2;
+}
+	
 	function drawStrum(l:Int, t:Float):Void
-	{
-		var k:Int = l % store.keys;
-		var cx:Float = centreX(l), cy:Float = centreY(l);
-		var lit:Bool = l < store.keys ? lightOpp : lightPlayer;
-		var frames:Array<Int> = skin.confirm[k];
-		if(mine(l)) {
-			// psych style: confirm while you hold, press anim on a whiff
-			if (pressed[l]) {
-				if(lastHit[l] >= pressT[l] && frames.length > 0) {
-					confirm(frames, l, t, cx, cy);
-					return;
-				}
-				var pf:Array<Int> = skin.press[k];
-				if(pf.length > 0) {
-					var f:Int = Std.int((t - pressT[l]) / 1000 * CONFIRM_FPS);
-					if(f >= pf.length) f = pf.length - 1;
-					centred(pf[f], cx, cy);
-					return;
-				}
-			}
-			centred(skin.strum[k], cx, cy);
-			return;
-		}
-		if(lit && frames.length > 0) {
-			var hit:Float = lastHit[l];
-			var holding:Bool = lastLen[l] > 0 && hit + lastLen[l] > t;
-			if(holding || t - hit < litMs) {
-				confirm(frames, l, t, cx, cy);
-				return;
-			}
-		}
-		centred(skin.strum[k], cx, cy);
-	}
+{
+    var k:Int = l % maniaKeys;
+    var cx:Float = centreX(l);
+    var cy:Float = centreY(l);
+    var lit:Bool = l < maniaKeys ? lightOpp : lightPlayer;
+
+    var frames:Array<Int> = skin.confirm[k];
+
+    if (l >= maniaKeys)
+    {
+        var isPressed:Bool = false;
+        var latestPress:Float = Math.NEGATIVE_INFINITY;
+
+        for (source in sourceLaneMap[l])
+        {
+            if (pressed[source])
+            {
+                isPressed = true;
+                if (pressT[source] > latestPress)
+                    latestPress = pressT[source];
+            }
+        }
+
+        if (isPressed)
+        {
+            var hit:Float = targetLastHit[l];
+
+            if (hit >= latestPress && frames.length > 0)
+            {
+                confirm(frames, l, t, cx, cy);
+                return;
+            }
+
+            var pf:Array<Int> = skin.press[k];
+
+            if (pf.length > 0)
+            {
+                var f:Int = Std.int((t - latestPress) / 1000 * CONFIRM_FPS);
+                if (f >= pf.length) f = pf.length - 1;
+                if (f < 0) f = 0;
+
+                centred(pf[f], cx, cy);
+                return;
+            }
+        }
+
+        centred(skin.strum[k], cx, cy);
+        return;
+    }
+
+    var hit:Float = targetLastHit[l];
+    var len:Float = targetLastLen[l];
+
+    if (lit && frames.length > 0)
+    {
+        var holding:Bool = len > 0 && hit + len > t;
+
+        if (holding || t - hit < litMs)
+        {
+            confirm(frames, l, t, cx, cy);
+            return;
+        }
+    }
+
+    centred(skin.strum[k], cx, cy);
+}
 
 	function confirm(frames:Array<Int>, l:Int, t:Float, cx:Float, cy:Float):Void
-	{
-		var since:Float = t - lastHit[l];
-		var holding:Bool = lastLen[l] > 0 && lastHit[l] + lastLen[l] > t;
-		var age:Float = holding && since > stepMs ? since % stepMs : since;
-		var f:Int = Std.int(age / 1000 * CONFIRM_FPS);
-		if(f >= frames.length) f = frames.length - 1;
-		if (f < 0) f = 0;
-		centred(frames[f], cx, cy);
-	}
+{
+    var since:Float = t - targetLastHit[l];
+    var holding:Bool = targetLastLen[l] > 0
+        && targetLastHit[l] + targetLastLen[l] > t;
 
-	function drawSplash(l:Int, t:Float):Void
-	{
-		var k:Int = l % store.keys;
-		if(k >= skin.splash.length) return;
-		var hit:Float = mine(l) ? splashT[l] : lastHit[l];
-		var since:Float = t - hit;
-		if(since < 0 || since > 1000) return;
-		var anims:Array<Array<Int>> = skin.splash[k];
-		if(anims.length == 0) return;
+    var age:Float = holding && since > stepMs
+        ? since % stepMs
+        : since;
 
-		var h:Int = Std.int(Math.abs(hit * 7.31)) & 0xFFFF;
-		var a:Int = h % anims.length;
-		var fps:Float = skin.splashFps[0] + (h >> 4) % (skin.splashFps[1] - skin.splashFps[0] + 1);
-		var f:Int = Std.int(since / 1000 * fps);
-		var frames:Array<Int> = anims[a];
-		if(f >= frames.length) return;
-		var off:Array<Float> = skin.splashOff[k][a];
-		quad(frames[f], strumX[l] + off[0], strumY + off[1], 1, 1);
-	}
+    var f:Int = Std.int(age / 1000 * CONFIRM_FPS);
 
-	function drawLane(l:Int, songTime:Float):Void
-	{
-		var blocks:Array<NoteBlock> = store.blocks;
-		if(blocks.length == 0) return;
-		var k:Int = l % store.keys;
-		var dir:Float = downscroll ? -1 : 1;
-		var cx:Float = centreX(l);
-		var sy:Float = centreY(l);
-		var span:Float = Math.abs(farY - sy);
-		var noteH:Float = skin.note[k] >= 0 ? skin.tileH[skin.note[k]] : 0;
-		var tEnd:Float = songTime + (span + noteH) / pxPerMs;
-		var skipMs:Float = skipPx > 0 ? skipPx / pxPerMs : 0;
-		var noteId:Int = skin.note[k];
-		var holds:Bool = drawHolds && skin.holdPiece[k] >= 0;
+    if (f >= frames.length) f = frames.length - 1;
+    if (f < 0) f = 0;
 
-		if(holds && lastLen[l] > 0 && lastHit[l] + lastLen[l] > songTime)
-			hold(k, cx, sy, songTime, lastHit[l] + lastLen[l], tEnd, songTime, dir);
+    centred(frames[f], cx, cy);
+}
 
-		// player notes keep going till they leave the screen, hit ones get skipped
-		var own:Bool = mine(l);
-		var from:Float = own ? Math.max(skipBefore, songTime - (Math.abs(sy - nearY) + noteH) / pxPerMs) : songTime;
-		var hl:Array<Float> = hits[l];
-		while (hl.length > 0 && hl[0] < from) hl.shift();
-		var h:Int = 0;
+	function drawSplash(source:Int, target:Int, t:Float):Void
+{
+    var k:Int = target % maniaKeys;
 
-		var lastDrawn:Float = Math.NEGATIVE_INFINITY;
-		var b:Int = store.blockAt(from);
-		while (b < blocks.length) {
-			var block:NoteBlock = blocks[b];
-			if(block.startMs >= tEnd) break;
-			b++;
-			var lanes:Array<LaneData> = block.lanes;
-			if(lanes == null) continue;
-			var lane:LaneData = lanes[l];
-			var times:Array<Float> = lane.times;
-			var lens:Array<Float> = holds ? lane.lens : null;
-			var n:Int = lane.n;
-			var i:Int = lane.lowerBound(from);
-			var first:Int = i;
-			while (i < n) {
-				var t:Float = times[i];
-				if (t >= tEnd) break;
-				if(own && h < hl.length) {
-					while (h < hl.length && hl[h] < t) h++;
-					if (h < hl.length && hl[h] == t) {
-						i++;
-						continue;
-					}
-				}
-				if (skipMs > 0 && t - lastDrawn < skipMs) {
-					var j:Int = lowerBoundFrom(times, n, lastDrawn + skipMs, i + 1);
-					skippedNotes += j - i;
-					i = j;
-					continue;
-				}
-				var y:Float = sy + dir * (t - songTime) * pxPerMs;
-				if(lens != null && lens[i] > 0) hold(k, cx, y, t, t + lens[i], tEnd, songTime, dir);
-				centred(noteId, cx, y);
-				drawnNotes++;
-				lastDrawn = t;
-				i++;
-			}
-			mergedNotes += lane.notesBefore(i) - lane.notesBefore(first) - (i - first);
-		}
-	}
+    if (k >= skin.splash.length) return;
+
+    var hit:Float = mine(source)
+        ? splashT[source]
+        : lastHit[source];
+
+    var since:Float = t - hit;
+
+    if (since < 0 || since > 1000) return;
+
+    var anims:Array<Array<Int>> = skin.splash[k];
+    if (anims.length == 0) return;
+
+    var h:Int = Std.int(Math.abs(hit * 7.31)) & 0xFFFF;
+    var a:Int = h % anims.length;
+
+    var fps:Float = skin.splashFps[0]
+        + (h >> 4) % (skin.splashFps[1] - skin.splashFps[0] + 1);
+
+    var f:Int = Std.int(since / 1000 * fps);
+    var frames:Array<Int> = anims[a];
+
+    if (f >= frames.length) return;
+
+    var off:Array<Float> = skin.splashOff[k][a];
+
+    quad(
+        frames[f],
+        strumX[target] + off[0],
+        strumY + off[1],
+        1,
+        1
+    );
+}
+
+	function drawLane(target:Int, source:Int, songTime:Float):Void
+{
+    var blocks:Array<NoteBlock> = store.blocks;
+    if (blocks.length == 0) return;
+
+    var k:Int = target % maniaKeys;
+    var dir:Float = downscroll ? -1 : 1;
+
+    var cx:Float = centreX(target);
+    var sy:Float = centreY(target);
+
+    var span:Float = Math.abs(farY - sy);
+    var noteH:Float = skin.note[k] >= 0
+        ? skin.tileH[skin.note[k]]
+        : 0;
+
+    var tEnd:Float = songTime + (span + noteH) / pxPerMs;
+    var skipMs:Float = skipPx > 0 ? skipPx / pxPerMs : 0;
+
+    var noteId:Int = skin.note[k];
+    var holds:Bool = drawHolds && skin.holdPiece[k] >= 0;
+
+    if (holds && lastLen[source] > 0
+        && lastHit[source] + lastLen[source] > songTime)
+    {
+        hold(
+            k, cx, sy, songTime,
+            lastHit[source] + lastLen[source],
+            tEnd, songTime, dir
+        );
+    }
+
+    var own:Bool = mine(source);
+
+    var from:Float = own
+        ? Math.max(skipBefore, songTime - (Math.abs(sy - nearY) + noteH) / pxPerMs)
+        : songTime;
+
+    var hl:Array<Float> = hits[source];
+
+    while (hl.length > 0 && hl[0] < from)
+        hl.shift();
+
+    var h:Int = 0;
+    var lastDrawn:Float = Math.NEGATIVE_INFINITY;
+
+    var b:Int = store.blockAt(from);
+
+    while (b < blocks.length)
+    {
+        var block:NoteBlock = blocks[b];
+
+        if (block.startMs >= tEnd) break;
+
+        b++;
+
+        var lanes:Array<LaneData> = block.lanes;
+        if (lanes == null) continue;
+
+        var lane:LaneData = lanes[source];
+        if (lane == null) continue;
+
+        var times:Array<Float> = lane.times;
+        var lens:Array<Float> = holds ? lane.lens : null;
+
+        var n:Int = lane.n;
+        var i:Int = lane.lowerBound(from);
+        var first:Int = i;
+
+        while (i < n)
+        {
+            var t:Float = times[i];
+
+            if (t >= tEnd) break;
+
+            if (own && h < hl.length)
+            {
+                while (h < hl.length && hl[h] < t)
+                    h++;
+
+                if (h < hl.length && hl[h] == t)
+                {
+                    i++;
+                    continue;
+                }
+            }
+
+            if (skipMs > 0 && t - lastDrawn < skipMs)
+            {
+                var j:Int = lowerBoundFrom(
+                    times,
+                    n,
+                    lastDrawn + skipMs,
+                    i + 1
+                );
+
+                skippedNotes += j - i;
+                i = j;
+                continue;
+            }
+
+            var y:Float = sy + dir * (t - songTime) * pxPerMs;
+
+            if (lens != null && lens[i] > 0)
+            {
+                hold(k, cx, y, t, t + lens[i], tEnd, songTime, dir);
+            }
+
+            centred(noteId, cx, y);
+
+            drawnNotes++;
+            lastDrawn = t;
+            i++;
+        }
+
+        mergedNotes += lane.notesBefore(i)
+            - lane.notesBefore(first)
+            - (i - first);
+    }
+}
 
 	function hold(k:Int, cx:Float, fromY:Float, fromT:Float, endT:Float, tEnd:Float, songTime:Float, dir:Float):Void
 	{
