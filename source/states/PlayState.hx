@@ -41,7 +41,6 @@ import psychlua.HScript;
 #end
 import psychlua.ScriptEvents;
 import backend.NoteInfo;
-
 #if HSCRIPT_ALLOWED
 import psychlua.HScript.HScriptInfos;
 import crowplexus.iris.Iris;
