@@ -281,6 +281,9 @@ if (sustainNote && prevNote != null && prevNote != this)
 }
 
 isSustainNote = sustainNote;
+		if (sustainNote && prevNote != null && prevNote != this)
+    originalMustPress = prevNote.originalMustPress;
+		
 		this.inEditor = inEditor;
 		this.moves = false;
 
