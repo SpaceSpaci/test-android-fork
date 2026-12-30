@@ -89,6 +89,28 @@ class NoteInfo
         return normalizeMania(mania) + 1;
     }
 
+    public static function mapLane(
+    lane:Int,
+    sourceCount:Int,
+    targetCount:Int
+):Int
+{
+    if (sourceCount <= 1 || targetCount <= 1)
+        return 0;
+
+    var safeLane:Int = lane;
+
+    if (safeLane < 0)
+        safeLane = 0;
+
+    if (safeLane >= sourceCount)
+        safeLane = sourceCount - 1;
+
+    return Std.int(Math.round(
+        safeLane * (targetCount - 1) / (sourceCount - 1)
+    ));
+}
+
     // Get the note scale for a mania safely.
     public static function getNoteScale(mania:Int):Float
     {
