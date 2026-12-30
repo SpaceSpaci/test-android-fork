@@ -52,6 +52,7 @@ jobs:
           haxelib install hmm
           haxelib run hmm install
           haxelib install hxcpp-debug-server
+          haxelib install extension-androidtools
 
       - name: Initialize Lime submodules
         run: |
