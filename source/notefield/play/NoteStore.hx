@@ -198,24 +198,63 @@ class NoteStore
 
 	public var lastLen(default, null):Float = 0;
 
-	public function lastBefore(lane:Int, t:Float):Float
-	{
-		lastLen = 0;
-		var k:Int = blockAt(t);
-		while (k >= 0) {
-			var lanes:Array<LaneData> = blocks[k].lanes;
-			if(lanes == null) return Math.NEGATIVE_INFINITY;
-			var l:LaneData = lanes[lane];
-			var i:Int = l.lowerBound(t);
-			if(i > 0) {
-				if(l.lens != null) lastLen = l.lens[i - 1];
-				return l.times[i - 1];
-			}
-			if (blocks[k].startMs < t - 10000) return Math.NEGATIVE_INFINITY;
-			k--;
-		}
-		return Math.NEGATIVE_INFINITY;
-	}
+	
+public function lastBefore(lane:Int, t:Float):Float
+{
+    lastLen = 0;
+
+    if (blocks == null || blocks.length == 0)
+        return Math.NEGATIVE_INFINITY;
+
+    if (lane < 0 || lane >= laneCount)
+        return Math.NEGATIVE_INFINITY;
+
+    var k:Int = blockAt(t);
+
+    while (k >= 0)
+    {
+        var block:NoteBlock = blocks[k];
+
+        if (block == null)
+            return Math.NEGATIVE_INFINITY;
+
+        var lanes:Array<LaneData> = block.lanes;
+
+        // An unloaded block cannot safely provide note information.
+        if (lanes == null)
+            return Math.NEGATIVE_INFINITY;
+
+        if (lane >= lanes.length)
+            return Math.NEGATIVE_INFINITY;
+
+        var l:LaneData = lanes[lane];
+
+        if (l == null || l.times == null)
+            return Math.NEGATIVE_INFINITY;
+
+        var i:Int = l.lowerBound(t);
+
+        if (i > l.times.length)
+            i = l.times.length;
+
+        if (i > 0)
+        {
+            var noteIndex:Int = i - 1;
+
+            if (l.lens != null && noteIndex < l.lens.length)
+                lastLen = l.lens[noteIndex];
+
+            return l.times[noteIndex];
+        }
+
+        if (block.startMs < t - 10000)
+            return Math.NEGATIVE_INFINITY;
+
+        k--;
+    }
+
+    return Math.NEGATIVE_INFINITY;
+}
 
 	public function dispose():Void
 	{
