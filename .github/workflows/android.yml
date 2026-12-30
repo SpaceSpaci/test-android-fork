@@ -51,6 +51,7 @@ jobs:
           haxelib setup "$GITHUB_WORKSPACE/.haxelib"
           haxelib install hmm
           haxelib run hmm install
+          haxelib install hxcpp-debug-server
 
       - name: Initialize Lime submodules
         run: |
