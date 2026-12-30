@@ -54,8 +54,18 @@ jobs:
             libwayland-bin \
             wayland-protocols \
             libxkbcommon-dev \
+            libxkbcommon-x11-dev \
             libdbus-1-dev \
-            libx11-dev
+            libx11-dev \
+            libxext-dev \
+            libxrandr-dev \
+            libxcursor-dev \
+            libxinerama-dev \
+            libxi-dev \
+            libxss-dev \
+            libxfixes-dev \
+            libxrender-dev \
+            libxtst-dev
           
       - name: Compile hxcpp build tool
         run: |
