@@ -12,19 +12,44 @@ class LaneData
 
 	public function new() {}
 
-	public inline function lowerBound(t:Float):Int
-	{
-		var lo:Int = 0, hi:Int = n;
-		while(lo < hi) {
-			var mid:Int = (lo + hi) >>> 1;
-			if(times[mid] < t) lo = mid + 1;
-			else hi = mid;
-		}
-		return lo;
-	}
+	
+public inline function lowerBound(t:Float):Int
+{
+    if (times == null || n <= 0)
+        return 0;
 
-	public inline function notesBefore(i:Int):Float
-		return i <= 0 ? 0 : cum[i - 1];
+    var count:Int = n;
+
+    if (count > times.length)
+        count = times.length;
+
+    var lo:Int = 0;
+    var hi:Int = count;
+
+    while (lo < hi)
+    {
+        var mid:Int = (lo + hi) >>> 1;
+
+        if (times[mid] < t)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+
+    return lo;
+}
+
+public inline function notesBefore(i:Int):Float
+{
+    if (cum == null || cum.length == 0 || i <= 0)
+        return 0;
+
+    var index:Int = i - 1;
+
+    if (index >= cum.length)
+        index = cum.length - 1;
+
+    return cum[index];
 }
 
 class NoteBlock
