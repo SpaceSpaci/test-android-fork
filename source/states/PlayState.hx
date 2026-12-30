@@ -1556,6 +1556,7 @@ for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
                 swagNote.gfNote = (section.gfSection && gottaHitNote == section.mustHitSection);
                 swagNote.animSuffix = isAlt ? "-alt" : "";
                 swagNote.mustPress = gottaHitNote;
+                swagNote.originalMustPress = gottaHitNote;
                 swagNote.sustainLength = holdLength;
                 swagNote.noteType = noteType;
 
@@ -1573,6 +1574,7 @@ for (i in 0...NoteInfo.getLaneCount(PlayState.mania))
                         var sustainNote:Note = new Note( spawnTime + (curStepCrochet * susNote), noteColumn, oldNote, true );
                         sustainNote.animSuffix = swagNote.animSuffix;
                         sustainNote.mustPress = swagNote.mustPress;
+                        sustainNote.originalMustPress = swagNote.originalMustPress;
                         sustainNote.gfNote = swagNote.gfNote;
                         sustainNote.noteType = swagNote.noteType;
                         sustainNote.scrollFactor.set( );
