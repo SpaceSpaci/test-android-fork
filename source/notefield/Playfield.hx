@@ -190,7 +190,6 @@ public function rebuildMania(newMania:Int):Void
 {
     maniaKeys = backend.NoteInfo.getLaneCount(newMania);
 
-    // Rebuild source-to-target lane mapping.
     mappedSourceLanes = [];
 
     for (i in 0...(maniaKeys * 2))
@@ -210,14 +209,14 @@ public function rebuildMania(newMania:Int):Void
             maniaKeys
         );
 
-        mappedSourceLanes[side * maniaKeys + targetLane]
-            .push(sourceLane);
+        mappedSourceLanes[
+            side * maniaKeys + targetLane
+        ].push(sourceLane);
     }
 
-    // Rebuild NoteLayer using the new Mania.
+    // Rebuild visual mapping without resetting judgement cursors.
     layer.rebuildManiaMapping(newMania);
 
-    // Rebuild receptor positions.
     layer.strumX = [];
 
     for (side in 0...2)
@@ -225,12 +224,17 @@ public function rebuildMania(newMania:Int):Void
         for (k in 0...maniaKeys)
         {
             layer.strumX.push(
-                Lanes.strumX(maniaKeys, k, side, middleScroll)
+                Lanes.strumX(
+                    maniaKeys,
+                    k,
+                    side,
+                    middleScroll
+                )
             );
         }
     }
 }
-
+	
 	static function mergeFor(speed:Float):Float
 		return speed > 0 ? ClientPrefs.data.noteStackMerge / (0.45 * speed) : 0;
 
