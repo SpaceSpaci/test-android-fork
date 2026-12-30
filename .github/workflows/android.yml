@@ -53,7 +53,8 @@ jobs:
             libwayland-dev \
             libwayland-bin \
             wayland-protocols \
-            libxkbcommon-dev
+            libxkbcommon-dev \
+            libdbus-1-dev
 
       - name: Compile hxcpp build tool
         run: |
