@@ -44,6 +44,8 @@ class Playfield
 	var curB:Array<Int> = [];
 	var curI:Array<Int> = [];
 	var holdEnd:Array<Float> = [];
+	var maniaKeys:Int = 4;
+    var mappedSourceLanes:Array<Array<Int>> = [];
 	var skipBefore:Float = Math.NEGATIVE_INFINITY;
 	var pl:LaneData;
 	var wasBot:Bool;
@@ -177,6 +179,48 @@ class Playfield
 			game.add(statsTxt);
 		}
 	}
+
+	public function rebuildMania(newMania:Int):Void
+{
+    maniaKeys = backend.NoteInfo.getLaneCount(newMania);
+
+    mappedSourceLanes = [];
+
+    for (i in 0...(maniaKeys * 2))
+        mappedSourceLanes.push([]);
+
+    for (sourceLane in 0...store.laneCount)
+    {
+        var side:Int = sourceLane < store.keys
+            ? NoteStore.OPP
+            : NoteStore.PLAYER;
+
+        var originalLane:Int = sourceLane % store.keys;
+
+        var targetLane:Int = backend.NoteInfo.mapLane(
+            originalLane,
+            store.keys,
+            maniaKeys
+        );
+
+        mappedSourceLanes[side * maniaKeys + targetLane].push(sourceLane);
+    }
+
+    seen = [];
+    curB = [];
+    curI = [];
+    holdEnd = [];
+
+    for (i in 0...store.laneCount)
+    {
+        seen.push(Math.NEGATIVE_INFINITY);
+        curB.push(store.blockAt(store.songTime));
+        curI.push(0);
+        holdEnd.push(Math.NEGATIVE_INFINITY);
+    }
+
+    layer.rebuildManiaMapping(newMania);
+}
 
 	static function mergeFor(speed:Float):Float
 		return speed > 0 ? ClientPrefs.data.noteStackMerge / (0.45 * speed) : 0;
