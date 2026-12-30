@@ -276,7 +276,8 @@ public function rebuildMania(newMania:Int):Void
 		stats(time, bot);
 	}
 
-	function play(elapsed:Float, time:Float):Void
+	
+public function play(time:Float, elapsed:Float):Void
 {
     var late:Float = time - Conductor.safeZoneOffset;
     var binds:Array<String> = @:privateAccess game.keysArray;
@@ -284,11 +285,10 @@ public function rebuildMania(newMania:Int):Void
     for (k in 0...maniaKeys)
     {
         var target:Int = maniaKeys + k;
-        var down:Bool = k < binds.length
-            && Controls.instance.pressed(binds[k]);
+        var down:Bool = k < binds.length && Controls.instance.pressed(binds[k]);
 
-        var holding:Bool = false;
-        var released:Bool = false;
+        var activeHolds:Int = 0;
+        var releasedHolds:Int = 0;
 
         for (source in mappedSourceLanes[target])
         {
@@ -298,12 +298,12 @@ public function rebuildMania(newMania:Int):Void
             {
                 if (down)
                 {
-                    holding = true;
+                    activeHolds++;
                 }
                 else
                 {
                     if (holdEnd[source] - time > Conductor.stepCrochet)
-                        released = true;
+                        releasedHolds++;
 
                     holdEnd[source] = Math.NEGATIVE_INFINITY;
                     layer.hitLen[source] = 0;
@@ -311,19 +311,29 @@ public function rebuildMania(newMania:Int):Void
             }
         }
 
-        if (holding && down)
+        // Sustain animation and health tracking.
+        if (activeHolds > 0)
         {
             if (game.boyfriend != null)
                 game.boyfriend.holdTimer = 0;
 
-            game.health += 0.023 * game.healthGain
-                * elapsed * 1000 * game.playbackRate
-                / Conductor.stepCrochet;
+            if (Conductor.stepCrochet > 0)
+            {
+                game.health += 0.023
+                    * game.healthGain
+                    * elapsed
+                    * 1000
+                    * game.playbackRate
+                    / Conductor.stepCrochet
+                    * activeHolds;
+            }
         }
 
-        if (released)
-            miss(k, 1);
+        // Count every prematurely released mapped sustain.
+        if (releasedHolds > 0)
+            miss(k, releasedHolds);
 
+        // Process notes that have passed their hit window.
         var missed:Int = 0;
 
         while (peekTarget(k) < late)
