@@ -115,6 +115,11 @@ class ClientPrefs {
 		'note_left'		=> [A, LEFT],
 		'note_down'		=> [S, DOWN],
 		'note_right'	=> [D, RIGHT],
+		'note_4'        => [F],
+        'note_5'        => [G],
+        'note_6'        => [H],
+        'note_7'        => [J],
+        'note_8'        => [K],
 		
 		'ui_up'			=> [W, UP],
 		'ui_left'		=> [A, LEFT],
@@ -138,6 +143,11 @@ class ClientPrefs {
 		'note_left'		=> [DPAD_LEFT, X],
 		'note_down'		=> [DPAD_DOWN, A],
 		'note_right'	=> [DPAD_RIGHT, B],
+		'note_4'        => [],
+        'note_5'        => [],
+        'note_6'        => [],
+        'note_7'        => [],
+        'note_8'        => [],
 		
 		'ui_up'			=> [DPAD_UP, LEFT_STICK_DIGITAL_UP],
 		'ui_left'		=> [DPAD_LEFT, LEFT_STICK_DIGITAL_LEFT],
