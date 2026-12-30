@@ -17,7 +17,11 @@ class NoteLayer extends FlxBasic
 	static inline var CONFIRM_FPS:Float = 24;
 
 	public var store:NoteStore;
-	public var skin(default, null):NoteSkin;
+    public var skin(default, null):NoteSkin;
+
+// Dynamic Mania mapping
+    public var maniaKeys:Int = 4;
+    public var sourceLaneMap:Array<Array<Int>> = [];
 
 	public var downscroll:Bool = false;
 	public var pxPerMs:Float = 0.45;
@@ -99,6 +103,33 @@ class NoteLayer extends FlxBasic
 			hits.push([]);
 		}
 	}
+
+	public function rebuildManiaMapping(newMania:Int):Void
+{
+    maniaKeys = backend.NoteInfo.getLaneCount(newMania);
+
+    sourceLaneMap = [];
+
+    for (i in 0...(maniaKeys * 2))
+        sourceLaneMap.push([]);
+
+    for (sourceLane in 0...store.laneCount)
+    {
+        var side:Int = sourceLane < store.keys
+            ? NoteStore.OPP
+            : NoteStore.PLAYER;
+
+        var originalLane:Int = sourceLane % store.keys;
+
+        var mappedLane:Int = backend.NoteInfo.mapLane(
+            originalLane,
+            store.keys,
+            maniaKeys
+        );
+
+        sourceLaneMap[side * maniaKeys + mappedLane].push(sourceLane);
+    }
+}
 
 	inline function mine(l:Int):Bool
 		return manual && l >= store.keys;
