@@ -54,8 +54,9 @@ jobs:
             libwayland-bin \
             wayland-protocols \
             libxkbcommon-dev \
-            libdbus-1-dev
-
+            libdbus-1-dev \
+            libx11-dev
+          
       - name: Compile hxcpp build tool
         run: |
           cd .haxelib/hxcpp/git/tools/hxcpp
