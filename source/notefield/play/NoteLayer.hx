@@ -139,8 +139,8 @@ class NoteLayer extends FlxBasic
 
 	function rebuildSkin(newKeys:Int):Void
 {
-    var splashes:Bool = skin != null && skin.splash.length > 0;
-
+    var splashes:Bool = skin != null && skin.splashesEnabled;
+	
     for (f in frames)
         f.destroy();
 
