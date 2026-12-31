@@ -79,7 +79,9 @@ jobs:
         run: haxelib run lime rebuild android -release
 
       - name: Build APK
-        run: haxelib run lime build android -debug
+        run: |
+          keytool -genkeypair -keystore test.keystore -storepass 123456 -keypass 123456 -alias test -keyalg RSA -validity 10000 -dname "CN=Test"
+          haxelib run lime build android -release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
