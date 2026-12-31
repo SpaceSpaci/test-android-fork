@@ -56,6 +56,11 @@ jobs:
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
 
+      - name: Locate HaxeFlixel source
+        run: |
+          haxelib path flixel
+          haxelib list
+
       - name: Initialize Lime submodules
         run: |
           cd "$GITHUB_WORKSPACE/.haxelib/lime/git"
