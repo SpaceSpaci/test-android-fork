@@ -194,6 +194,8 @@ FlxG.save.bind('funkin', CoolUtil.getSavePath());
 		DiscordClient.prepare();
 		#end
 
+		#if android mobile.MobilePad.init(); #end
+
 		// shader coords fix
 		FlxG.signals.gameResized.add(function (w, h) {
 		     if (FlxG.cameras != null) {
