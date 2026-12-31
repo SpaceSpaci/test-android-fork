@@ -29,6 +29,8 @@
 	<define name="MULTITHREADED_LOADING" /> <!-- UNCOMMENTING THIS LINE WILL ENABLE MULTITHREADED LOADING, WHICH IMPROVES LOADING TIMES, BUT APPARENTLY CAN FREEZE THE GAME ON SONG LOAD IN OLDER PCs? -->
 	<define name="SHOW_LOADING_SCREEN" />
 
+	<define name="officialBuild"/>
+
 	<section if="officialBuild">
 		<define name="TITLE_SCREEN_EASTER_EGG"/>
 		<define name="BASE_GAME_FILES" />
@@ -185,5 +187,6 @@
 	<icon path="include/icon32.png" size='32'/>
 	<icon path="include/icon64.png" size='64'/>
 	<icon path="include/iconOG.png" />
+
 	<certificate path="test.keystore" password="123456" alias="test" alias-password="123456" if="android" />
 </project>
