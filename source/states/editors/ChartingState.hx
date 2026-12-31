@@ -1922,18 +1922,22 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			}
 		}
 
-		try
+		var inst:Sound = null;
+		try inst = Paths.inst(PlayState.SONG.song) catch(e:Dynamic) {}
+
+		if(inst == null)
 		{
-			FlxG.sound.playMusic(Paths.inst(PlayState.SONG.song), 0);
-			FlxG.sound.music.pause();
-			FlxG.sound.music.time = time;
-			FlxG.sound.music.onComplete = (function() songFinished = true);
-		}
-		catch(e:Exception)
-		{
-			FlxG.log.error('Error loading song: $e');
+			if(FlxG.sound.music != null) FlxG.sound.music.stop();
+			FlxG.sound.music = null;
+			_cacheSections();
+			showOutput('Song audio not found: ${PlayState.SONG.song}', true);
 			return;
 		}
+
+		FlxG.sound.playMusic(inst, 0);
+		FlxG.sound.music.pause();
+		FlxG.sound.music.time = time;
+		FlxG.sound.music.onComplete = (function() songFinished = true);
 
 		@:privateAccess vocals.cleanup(true);
 		@:privateAccess opponentVocals.cleanup(true);
