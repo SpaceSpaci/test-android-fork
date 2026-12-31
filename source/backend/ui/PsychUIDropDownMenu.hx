@@ -15,6 +15,12 @@ class PsychUIDropDownMenu extends PsychUIInputText
 
 	var _curFilter:Array<String>;
 	var _itemWidth:Float = 0;
+
+	// finger swiping
+	var _touching:Bool = false;
+	var _dragged:Bool = false;
+	var _dragY:Float = 0;
+
 	public function new(x:Float, y:Float, list:Array<String>, callback:Int->String->Void, ?width:Float = 100)
 	{
 		super(x, y);
@@ -43,8 +49,8 @@ class PsychUIDropDownMenu extends PsychUIInputText
 		}
 		unfocus = function()
 		{
-			showDropDownClickFix();
-			showDropDown(false);
+			// a finger on the list must not close it
+			if(!pressedInList()) showDropDown(false);
 		}
 
 		for (option in list)
@@ -82,12 +88,36 @@ class PsychUIDropDownMenu extends PsychUIInputText
 		return selectedLabel;
 	}
 
+	function isOpen():Bool
+	{
+		for (item in _items)
+			if(item.visible) return true;
+		return false;
+	}
+
+	function pressedInList():Bool
+	{
+		return FlxG.mouse.justPressed && isOpen() && FlxG.mouse.overlaps(bg, camera)
+			&& !FlxG.mouse.overlaps(behindText, camera) && !FlxG.mouse.overlaps(button, camera);
+	}
+
 	var _items:Array<PsychUIDropDownItem> = [];
 	public var curScroll:Int = 0;
 	override function update(elapsed:Float)
 	{
 		var lastFocus = PsychUIInputText.focusOn;
+		var inList:Bool = pressedInList();
 		super.update(elapsed);
+
+		if(inList)
+		{
+			PsychUIInputText.focusOn = this;
+			lastFocus = this;
+			_touching = true;
+			_dragged = false;
+			_dragY = FlxG.mouse.screenY;
+		}
+
 		if(FlxG.mouse.justPressed)
 		{
 			if(FlxG.mouse.overlaps(button, camera))
@@ -112,15 +142,33 @@ class PsychUIDropDownMenu extends PsychUIInputText
 			if(FlxG.keys.justPressed.DOWN) wheel--;
 			if(wheel != 0) showDropDown(true, curScroll - wheel, _curFilter);
 		}
+
+		if(_touching) updateSwipe();
 	}
 
-	private function showDropDownClickFix()
+	function updateSwipe()
 	{
-		if(FlxG.mouse.justPressed)
+		final step:Float = 20;
+		var steps:Int = Std.int((FlxG.mouse.screenY - _dragY) / step);
+		if(steps != 0)
 		{
-			for (item in _items) //extra update to fix a little bug where it wouldnt click on any option if another input text was behind the drop down
-				if(item != null && item.active && item.visible)
-					item.update(0);
+			_dragged = true;
+			_dragY += steps * step;
+			showDropDown(true, curScroll - steps, _curFilter);
+		}
+
+		if(FlxG.mouse.pressed) return;
+		_touching = false;
+		if(_dragged) return;
+
+		for (item in _items)
+		{
+			if(item.visible && FlxG.mouse.overlaps(item.bg, camera))
+			{
+				item.onClick();
+				PsychUIInputText.focusOn = null;
+				break;
+			}
 		}
 	}
 
@@ -130,6 +178,7 @@ class PsychUIDropDownMenu extends PsychUIInputText
 		{
 			text = selectedLabel;
 			_curFilter = null;
+			_touching = false;
 		}
 
 		curScroll = Std.int(Math.max(0, Math.min(onlyAllowed != null ? (onlyAllowed.length - 1) : (list.length - 1), scroll)));
@@ -260,9 +309,6 @@ class PsychUIDropDownItem extends FlxSpriteGroup
 			text.color = style.textColor;
 			bg.alpha = style.bgAlpha;
 			forceNextUpdate = false;
-
-			if(overlapped && FlxG.mouse.justPressed)
-				onClick();
 		}
 		
 		text.x = bg.x;
@@ -278,4 +324,4 @@ class PsychUIDropDownItem extends FlxSpriteGroup
 		bg.updateHitbox();
 		return v;
 	}
-}
+}}
