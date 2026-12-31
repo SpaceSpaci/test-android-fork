@@ -19,6 +19,7 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		// for note skins and splash skins
 		notes = new FlxTypedGroup<StrumNote>();
 		splashes = new FlxTypedGroup<NoteSplash>();
+		#if !android // ADD THIS
 		for (i in 0...Note.colArray.length)
 		{
 			var note:StrumNote = new StrumNote(370 + (560 / Note.colArray.length) * i, -200, i, 0);
@@ -32,7 +33,8 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			splash.kill();
 			splashes.add(splash);
 		}
-
+		#end // AND THIS
+			
 		// options
 		var noteSkins:Array<String> = Mods.mergeAllTextsNamed('images/noteSkins/list.txt');
 		if(noteSkins.length > 0)
@@ -191,8 +193,8 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 					}
 				}
 				notesShown = true;
-				if(curOption.variable.startsWith('splash') && Math.abs(notes.members[0].y - noteY) < 25) playNoteSplashes();
-
+					if(curOption.variable.startsWith('splash') && notes.members[0] != null && Math.abs(notes.members[0].y - noteY) < 25) playNoteSplashes();
+				
 			default:
 				if(notesShown) 
 				{
