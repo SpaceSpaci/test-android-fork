@@ -15,6 +15,7 @@ class MobilePad
 {
 	static var pad:Sprite = new Sprite();
 	static var held:Map<Int, Int> = new Map();
+	static var charEditor:Bool = false;
 
 	public static function init():Void
 	{
@@ -28,6 +29,13 @@ class MobilePad
 		FlxG.stage.addEventListener(Event.RESIZE, function(_) build());
 		FlxG.stage.addChild(pad);
 		build();
+				FlxG.stage.addEventListener(Event.ENTER_FRAME, function(_) {
+			var now = Std.isOfType(FlxG.state, states.editors.CharacterEditorState);
+			if (now != charEditor) {
+				charEditor = now;
+				build();
+			}
+		});
 	}
 
 	#if android
@@ -39,20 +47,39 @@ class MobilePad
 	}
 	#end
 
-	static function build():Void
+		static function build():Void
 	{
+		for (code in held) send(KeyboardEvent.KEY_UP, code);
+		held = new Map();
 		pad.removeChildren();
+
 		var w = FlxG.stage.stageWidth;
 		var h = FlxG.stage.stageHeight;
 		var s = h * 0.13;
+		function right(label:String, code:Int, col:Int, row:Int)
+			button(label, code, w - s * 1.2 * col, h - s * 1.2 * row, s);
 
 		button("LEFT", 37, s * 0.2, h - s * 2.2, s);
 		button("DOWN", 40, s * 1.3, h - s * 1.1, s);
 		button("UP", 38, s * 1.3, h - s * 3.3, s);
 		button("RIGHT", 39, s * 2.4, h - s * 2.2, s);
-		button("OK", 13, w - s * 1.2, h - s * 1.2, s);
-		button("ESC", 27, w - s * 2.4, h - s * 1.2, s);
-		button("7", 55, w - s * 1.2, h - s * 2.4, s);
+
+		right("OK", 13, 1, 1);
+		right("ESC", 27, 2, 1);
+		right("SPACE", 32, 3, 1);
+		right("A", 65, 2, 2);
+		right("D", 68, 1, 2);
+		right("W", 87, 2, 3);
+		right("S", 83, 1, 3);
+
+		if (charEditor) {
+			right("SHIFT", 16, 3, 2);
+			right("R", 82, 3, 3);
+			right("Q", 81, 2, 4);
+			right("E", 69, 1, 4);
+			right("F1", 112, 3, 4);
+		} else
+			right("7", 55, 3, 2);
 
 		var toggle = make("PAD", w - s * 1.2, s * 0.2, s);
 		toggle.addEventListener(TouchEvent.TOUCH_BEGIN, function(_) {
@@ -62,7 +89,7 @@ class MobilePad
 			}
 		});
 	}
-
+	
 	static function make(label:String, x:Float, y:Float, s:Float):Sprite
 	{
 		var b = new Sprite();
