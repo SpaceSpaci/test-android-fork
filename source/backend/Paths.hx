@@ -290,8 +290,8 @@ class Paths
 		localTrackedAssets.push(key);
 		return graph;
 	}
-
- inline static public function getTextFromFile(key:String, ?ignoreMods:Bool = false):String
+ 
+inline static public function getTextFromFile(key:String, ?ignoreMods:Bool = false):String
 {
     var path:String = getPath(key, TEXT, null, !ignoreMods);
 
