@@ -1,0 +1,106 @@
+package mobile;
+
+import flixel.FlxG;
+import openfl.display.Sprite;
+import openfl.events.Event;
+import openfl.events.KeyboardEvent;
+import openfl.events.TouchEvent;
+import openfl.text.TextField;
+import openfl.text.TextFormat;
+#if android
+import flixel.input.android.FlxAndroidKey;
+#end
+
+class MobilePad
+{
+	static var pad:Sprite = new Sprite();
+	static var held:Map<Int, Int> = new Map();
+
+	public static function init():Void
+	{
+		#if android
+		FlxG.android.preventDefaultKeys = [FlxAndroidKey.BACK];
+		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, function(e) back(e, KeyboardEvent.KEY_DOWN));
+		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, function(e) back(e, KeyboardEvent.KEY_UP));
+		FlxG.stage.addEventListener(Event.ENTER_FRAME, function(_) FlxG.mouse.visible = false);
+		#end
+		FlxG.stage.addEventListener(TouchEvent.TOUCH_END, release);
+		FlxG.stage.addEventListener(Event.RESIZE, function(_) build());
+		FlxG.stage.addChild(pad);
+		build();
+	}
+
+	#if android
+	static function back(e:KeyboardEvent, type:String):Void
+	{
+		if (e.keyCode != (FlxAndroidKey.BACK : Int)) return;
+		e.preventDefault();
+		send(type, 27); // Esc
+	}
+	#end
+
+	static function build():Void
+	{
+		pad.removeChildren();
+		var w = FlxG.stage.stageWidth;
+		var h = FlxG.stage.stageHeight;
+		var s = h * 0.13;
+
+		button("LEFT", 37, s * 0.2, h - s * 2.2, s);
+		button("DOWN", 40, s * 1.3, h - s * 1.1, s);
+		button("UP", 38, s * 1.3, h - s * 3.3, s);
+		button("RIGHT", 39, s * 2.4, h - s * 2.2, s);
+		button("OK", 13, w - s * 1.2, h - s * 1.2, s);
+		button("ESC", 27, w - s * 2.4, h - s * 1.2, s);
+		button("7", 55, w - s * 1.2, h - s * 2.4, s);
+
+		var toggle = make("PAD", w - s * 1.2, s * 0.2, s);
+		toggle.addEventListener(TouchEvent.TOUCH_BEGIN, function(_) {
+			for (i in 0...pad.numChildren) {
+				var c = pad.getChildAt(i);
+				if (c != toggle) c.visible = !c.visible;
+			}
+		});
+	}
+
+	static function make(label:String, x:Float, y:Float, s:Float):Sprite
+	{
+		var b = new Sprite();
+		b.graphics.beginFill(0x000000, 0.4);
+		b.graphics.drawRoundRect(0, 0, s, s, 24);
+		b.graphics.endFill();
+
+		var t = new TextField();
+		t.defaultTextFormat = new TextFormat("_sans", Std.int(s * 0.25), 0xFFFFFF, null, null, null, null, null, "center");
+		t.width = s;
+		t.height = s * 0.5;
+		t.y = s * 0.33;
+		t.text = label;
+		t.mouseEnabled = false;
+		t.selectable = false;
+		b.addChild(t);
+
+		b.x = x;
+		b.y = y;
+		pad.addChild(b);
+		return b;
+	}
+
+	static function button(label:String, code:Int, x:Float, y:Float, s:Float):Void
+	{
+		make(label, x, y, s).addEventListener(TouchEvent.TOUCH_BEGIN, function(e:TouchEvent) {
+			held.set(e.touchPointID, code);
+			send(KeyboardEvent.KEY_DOWN, code);
+		});
+	}
+
+	static function release(e:TouchEvent):Void
+	{
+		if (!held.exists(e.touchPointID)) return;
+		send(KeyboardEvent.KEY_UP, held.get(e.touchPointID));
+		held.remove(e.touchPointID);
+	}
+
+	static function send(type:String, code:Int):Void
+		FlxG.stage.dispatchEvent(new KeyboardEvent(type, true, true, 0, code));
+}
