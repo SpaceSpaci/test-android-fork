@@ -10,10 +10,11 @@ class AssetCheck
         if (found()) return;
 
         Application.current.window.alert(
-            "Game assets could not be found.\n\n"
-            + "Working directory:\n"
-            + Sys.getCwd(),
-            "Missing assets"
+            "Bundled game assets could not be found.\n\n"
+            + "Expected asset:\n"
+            + "assets/shared/images/alphabet.png\n\n"
+            + "Check your Project.xml and Android build.",
+            "Missing Game Assets"
         );
 
         Sys.exit(0);
