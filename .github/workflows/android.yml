@@ -80,6 +80,12 @@ jobs:
       - name: Rebuild Lime for Android
         run: haxelib run lime rebuild android -release
 
+      - name: Get base game assets
+        run: |
+          git clone --depth 1 https://github.com/ShadowMario/FNF-PsychEngine psych
+          mkdir -p assets
+          cp -r psych/assets/base_game assets/
+
       - name: Build APK
         run: |
           keytool -genkeypair -keystore test.keystore -storepass 123456 -keypass 123456 -alias test -keyalg RSA -validity 10000 -dname "CN=Test"
