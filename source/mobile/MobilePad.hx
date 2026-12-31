@@ -17,7 +17,7 @@ class MobilePad
 	static var held:Map<Int, Int> = new Map();
 	static var charEditor:Bool = false;
 
-	public static function init():Void
+		public static function init():Void
 	{
 		#if android
 		FlxG.android.preventDefaultKeys = [FlxAndroidKey.BACK];
@@ -29,13 +29,14 @@ class MobilePad
 		FlxG.stage.addEventListener(Event.RESIZE, function(_) build());
 		FlxG.stage.addChild(pad);
 		build();
-				FlxG.stage.addEventListener(Event.ENTER_FRAME, function(_) {
+		FlxG.stage.addEventListener(Event.ENTER_FRAME, function(_) {
 			var now = Std.isOfType(FlxG.state, states.editors.CharacterEditorState);
 			if (now != charEditor) {
 				charEditor = now;
 				build();
 			}
 		});
+		FlxG.stage.window.onTextInput.add(type); // new line
 	}
 
 	#if android
@@ -80,6 +81,10 @@ class MobilePad
 			right("F1", 112, 3, 4);
 		} else
 			right("7", 55, 3, 2);
+
+				make("KEYS", w - s * 2.4, s * 0.2, s).addEventListener(TouchEvent.TOUCH_END, function(_) {
+			FlxG.stage.window.textInputEnabled = true;
+		});
 
 		var toggle = make("PAD", w - s * 1.2, s * 0.2, s);
 		toggle.addEventListener(TouchEvent.TOUCH_BEGIN, function(_) {
@@ -126,6 +131,18 @@ class MobilePad
 		if (!held.exists(e.touchPointID)) return;
 		send(KeyboardEvent.KEY_UP, held.get(e.touchPointID));
 		held.remove(e.touchPointID);
+	}
+	
+		static function type(text:String):Void
+	{
+		for (i in 0...text.length)
+		{
+			var c:Int = text.charCodeAt(i);
+			var k:Int = text.charAt(i).toUpperCase().charCodeAt(0);
+			if (!((k >= 48 && k <= 57) || (k >= 65 && k <= 90) || k == 32)) k = 0;
+			FlxG.stage.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, true, c, k));
+			FlxG.stage.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_UP, true, true, c, k));
+		}
 	}
 
 	static function send(type:String, code:Int):Void
