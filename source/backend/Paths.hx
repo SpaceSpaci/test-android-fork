@@ -291,15 +291,20 @@ class Paths
 		return graph;
 	}
 
-	inline static public function getTextFromFile(key:String, ?ignoreMods:Bool = false):String
-	{
-		var path:String = getPath(key, TEXT, !ignoreMods);
-		#if sys
-		return (FileSystem.exists(path)) ? File.getContent(path) : null;
-		#else
-		return (OpenFlAssets.exists(path, TEXT)) ? Assets.getText(path) : null;
-		#end
-	}
+ inline static public function getTextFromFile(key:String, ?ignoreMods:Bool = false):String
+{
+    var path:String = getPath(key, TEXT, null, !ignoreMods);
+
+    #if sys
+    if (FileSystem.exists(path))
+        return File.getContent(path);
+    #end
+
+    if (OpenFlAssets.exists(path, TEXT))
+        return OpenFlAssets.getText(path);
+
+    return null;
+}
 
 	static public function font(key:String)
 	{
