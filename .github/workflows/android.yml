@@ -56,10 +56,11 @@ jobs:
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
 
-      - name: Locate HaxeFlixel source
+      - name: Inspect Flixel keyboard source
         run: |
-          haxelib path flixel
-          haxelib list
+          FLIXEL_PATH="$(haxelib path flixel | head -n 1)"
+          echo "Flixel path: $FLIXEL_PATH"
+          find "$FLIXEL_PATH" -name "FlxKeyboard.hx"
 
       - name: Initialize Lime submodules
         run: |
