@@ -56,10 +56,10 @@ jobs:
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
 
-      - name: Print Flixel key manager
+      - name: Print Flixel key definitions
         run: |
           FLIXEL_PATH="$(haxelib path flixel | head -n 1)"
-          cat "$FLIXEL_PATH/flixel/input/FlxKeyManager.hx"
+          cat "$FLIXEL_PATH/flixel/input/keyboard/FlxKey.hx"
           
       - name: Initialize Lime submodules
         run: |
