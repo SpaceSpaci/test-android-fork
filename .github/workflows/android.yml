@@ -163,10 +163,19 @@ jobs:
       
       - name: Inspect Lime HTTPRequest API
         run: |
-          LIME_PATH="$(haxelib path lime | head -n 1)"
-          echo "Lime path: $LIME_PATH"
+          LIME_PATH="$(haxelib path lime | awk '$1 == "-cp" {print $2; exit}')"
+
+          echo "Lime source path: $LIME_PATH"
+
+          if [ -z "$LIME_PATH" ]; then
+            echo "Could not locate Lime source path."
+            haxelib path lime
+            exit 1
+          fi
+
           find "$LIME_PATH" -iname '*HTTPRequest*' -o -iname '*HTTP*'
-          grep -R -n "class HTTPRequest" "$LIME_PATH"
+
+          grep -R -n "class HTTPRequest" "$LIME_PATH" || true
 
       - name: Build APK
         run: |
