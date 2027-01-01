@@ -55,12 +55,21 @@ class Playfield
 	var wasBot:Bool;
 
 	public static function threads():Int
-	{
-		if(ClientPrefs.data.noteLoadThreads > 0) return ClientPrefs.data.noteLoadThreads;
-		var n:Null<Int> = Std.parseInt(Sys.getEnv('NUMBER_OF_PROCESSORS'));
-		if (n == null || n < 1) n = 4;
-		return n > 16 ? 16 : n;
-	}
+{
+    #if android
+    return 1;
+    #else
+    if (ClientPrefs.data.noteLoadThreads > 0)
+        return ClientPrefs.data.noteLoadThreads;
+
+    var n:Null<Int> = Std.parseInt(Sys.getEnv('NUMBER_OF_PROCESSORS'));
+
+    if (n == null || n < 1)
+        n = 4;
+
+    return n > 16 ? 16 : n;
+    #end
+}
 
 	// each song gets its own cache: data/<song>/<song>-cache.thrc
 	public static function cacheFor(chart:String):BinCache
