@@ -87,10 +87,14 @@ jobs:
 
       - name: Get base game assets
         run: |
-          git init psych
-          git -C psych remote add origin https://github.com/ShadowMario/FNF-PsychEngine.git
-          git -C psych fetch --depth 1 origin 5c67ced
-          git -C psych checkout --detach FETCH_HEAD
+          git clone --depth 1 --branch 1.0.4 https://github.com/ShadowMario/FNF-PsychEngine.git psych
+
+          ACTUAL_COMMIT=$(git -C psych rev-parse --short=7 HEAD)
+
+          if [ "$ACTUAL_COMMIT" != "5c67ced" ]; then
+            echo "ERROR: Unexpected Psych Engine commit: $ACTUAL_COMMIT"
+            exit 1
+          fi
 
           mkdir -p assets
           cp -r psych/assets/base_game assets/
@@ -132,7 +136,7 @@ jobs:
           print(f"Manifest generated: {len(files)} files")
           print(f"Total size: {sum(f['size'] for f in files):,} bytes")
           PY
-
+          
       - name: Inspect copied assets
         run: |
           echo "=== Asset directories ==="
