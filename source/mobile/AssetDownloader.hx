@@ -76,7 +76,7 @@ class AssetDownloader
 
         commit = Reflect.field(manifest, "commit");
 
-        if (commit == null || commit.length != 40)
+        if (!isValidSha1(commit))
             throw "Invalid base-game commit in manifest.";
 
         files = cast Reflect.field(manifest, "files");
@@ -95,30 +95,32 @@ class AssetDownloader
 
             validateRelativePath(path);
 
-            if (Std.parseInt(Std.string(size)) == null)
-                throw "Invalid file size in manifest: " + path;
+            var parsedSize = Std.parseInt(Std.string(size));
 
-            if (sha1.length != 40)
+            if (parsedSize == null || parsedSize < 0)
+                throw "Invalid file size in manifest: " + path;
+            
+            if (!isValidSha1(sha1))
                 throw "Invalid SHA-1 in manifest: " + path;
         }
     }
 
     static function downloadNext():Void
+{
+    if (!running)
+        return;
+
+    while (currentIndex < files.length)
     {
-        if (!running)
-            return;
-
-        if (currentIndex >= files.length)
-        {
-            finish();
-            return;
-        }
-
         var entry = files[currentIndex];
 
-        var relativePath:String = Reflect.field(entry, "path");
+        var relativePath:String =
+            Reflect.field(entry, "path");
+
         var expectedSize:Int =
-            Std.parseInt(Std.string(Reflect.field(entry, "size")));
+            Std.parseInt(
+                Std.string(Reflect.field(entry, "size"))
+            );
 
         var expectedHash:String =
             Reflect.field(entry, "sha1");
@@ -126,20 +128,37 @@ class AssetDownloader
         var destination =
             AssetSystem.getExternalAssetPath(relativePath);
 
-        try
+                try
         {
+            var partPath = destination + ".part";
+
+            if (FileSystem.exists(partPath))
+            {
+                if (FileSystem.isDirectory(partPath))
+                    throw "Temporary file path is a directory.";
+
+                FileSystem.deleteFile(partPath);
+            }
+
             ensureDirectory(Path.directory(destination));
 
-            if (FileSystem.exists(destination)
-                && !FileSystem.isDirectory(destination))
+            if (FileSystem.exists(destination))
             {
-                if (verifyFile(destination, expectedSize, expectedHash))
+                if (FileSystem.isDirectory(destination))
+                    throw "Expected a file but found a directory.";
+
+                if (verifyFile(
+                    destination,
+                    expectedSize,
+                    expectedHash
+                ))
                 {
                     reportProgress(relativePath);
+
                     currentIndex++;
                     currentAttempt = 0;
-                    downloadNext();
-                    return;
+
+                    continue;
                 }
 
                 FileSystem.deleteFile(destination);
@@ -151,12 +170,18 @@ class AssetDownloader
                 expectedSize,
                 expectedHash
             );
+
+            return;
         }
         catch (e:Dynamic)
         {
             retryOrFail(relativePath, Std.string(e));
+            return;
         }
     }
+
+    finish();
+}
 
     static function downloadFile(
         relativePath:String,
@@ -203,8 +228,14 @@ class AssetDownloader
 
                 File.saveBytes(partPath, bytes);
 
-                if (!verifyFile(partPath, expectedSize, expectedHash))
-                    throw "Temporary file verification failed.";
+                if (!FileSystem.exists(partPath))
+                    throw "Temporary file was not created.";
+
+                if (FileSystem.isDirectory(partPath))
+                    throw "Temporary path is a directory.";
+
+                if (FileSystem.stat(partPath).size != expectedSize)
+                    throw "Temporary file has an incorrect size.";
 
                 if (FileSystem.exists(destination))
                     FileSystem.deleteFile(destination);
@@ -234,38 +265,53 @@ class AssetDownloader
     }
 
     static function retryOrFail(
-        relativePath:String,
-        reason:String
-    ):Void
+    relativePath:String,
+    reason:String
+):Void
+{
+    var destination =
+        AssetSystem.getExternalAssetPath(relativePath);
+
+    var partPath = destination + ".part";
+
+    try
     {
-        currentAttempt++;
+        if (FileSystem.exists(partPath))
+            FileSystem.deleteFile(partPath);
+    }
+    catch (e:Dynamic)
+    {
+        trace("Could not clean temporary file: " + e);
+    }
 
-        if (currentAttempt < maxAttempts)
-        {
-            trace(
-                "Retrying asset "
-                + relativePath
-                + " ("
-                + (currentAttempt + 1)
-                + "/"
-                + maxAttempts
-                + "): "
-                + reason
-            );
+    currentAttempt++;
 
-            downloadNext();
-            return;
-        }
-
-        fail(
-            "Failed to download "
+    if (currentAttempt < maxAttempts)
+    {
+        trace(
+            "Retrying asset "
             + relativePath
-            + " after "
+            + " ("
+            + (currentAttempt + 1)
+            + "/"
             + maxAttempts
-            + " attempts: "
+            + "): "
             + reason
         );
+
+        downloadNext();
+        return;
     }
+
+    fail(
+        "Failed to download "
+        + relativePath
+        + " after "
+        + maxAttempts
+        + " attempts: "
+        + reason
+    );
+}
 
     static function verifyFile(
         path:String,
@@ -296,20 +342,44 @@ class AssetDownloader
     }
 
     static function validateRelativePath(path:String):Void
+{
+    if (path == null || path == "")
+        throw "Asset path is empty.";
+
+    if (StringTools.contains(path, "\\"))
+        throw "Asset path contains an invalid separator: " + path;
+
+    if (StringTools.startsWith(path, "/"))
+        throw "Asset path cannot be absolute: " + path;
+
+    var segments = path.split("/");
+
+    for (segment in segments)
     {
-        var clean = StringTools.replace(path, "\\", "/");
-
-        if (clean == "" || StringTools.startsWith(clean, "/"))
-            throw "Invalid asset path: " + path;
-
-        var segments = clean.split("/");
-
-        for (segment in segments)
-        {
-            if (segment == "" || segment == "." || segment == "..")
-                throw "Unsafe asset path: " + path;
-        }
+        if (segment == "" || segment == "." || segment == "..")
+            throw "Unsafe asset path: " + path;
     }
+}
+
+    static function isValidSha1(value:String):Bool
+{
+    if (value == null || value.length != 40)
+        return false;
+
+    for (i in 0...value.length)
+    {
+        var code = value.charCodeAt(i);
+
+        var isNumber = code >= 48 && code <= 57;
+        var isLowercase = code >= 97 && code <= 102;
+        var isUppercase = code >= 65 && code <= 70;
+
+        if (!isNumber && !isLowercase && !isUppercase)
+            return false;
+    }
+
+    return true;
+}
 
     static function encodePath(path:String):String
     {
