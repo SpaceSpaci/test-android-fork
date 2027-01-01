@@ -89,7 +89,18 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/ShadowMario/FNF-PsychEngine psych
           mkdir -p assets
-          cp -r psych/assets/base_game assets/
+          cp -r assets/base_game assets/
+
+      - name: Inspect copied assets
+        run: |
+          echo "=== Asset directories ==="
+          find assets -maxdepth 3 -type d | head -100
+
+          echo "=== Important files ==="
+          find assets -type f | head -100
+
+          echo "=== Asset size ==="
+          du -sh assets
 
       - name: Build APK
         run: |
