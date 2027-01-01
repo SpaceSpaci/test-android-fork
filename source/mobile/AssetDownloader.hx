@@ -178,7 +178,9 @@ class AssetDownloader
 
         request.timeout = 60000;
 
-        request.load().onComplete(function(bytes:Bytes)
+                var future = request.load();
+
+        future.onComplete(function(bytes:Bytes)
         {
             if (!running)
                 return;
@@ -222,7 +224,7 @@ class AssetDownloader
             }
         });
 
-        request.load().onError(function(error:Dynamic)
+        future.onError(function(error:Dynamic)
         {
             if (!running)
                 return;
