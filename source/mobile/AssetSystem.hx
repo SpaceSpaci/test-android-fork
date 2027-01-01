@@ -2,6 +2,7 @@ package mobile;
 
 import haxe.io.Path;
 import sys.FileSystem;
+import openfl.utils.Assets;
 
 class AssetSystem
 {
@@ -44,6 +45,70 @@ class AssetSystem
         return FileSystem.exists(path)
             && !FileSystem.isDirectory(path);
     }
+
+    
+    static var manifestLoaded:Bool = false;
+    static var manifestPaths:Map<String, Bool> = new Map();
+
+    /**
+     * Load the packaged manifest and remember its base-game paths.
+     */
+    public static function isBaseGameAsset(relativePath:String):Bool
+    {
+        if (!manifestLoaded)
+        {
+            manifestLoaded = true;
+
+            try
+            {
+                var manifest:Dynamic = haxe.Json.parse(
+                    Assets.getText("assets/base_game_manifest.json")
+                );
+
+                var files:Array<Dynamic> =
+                    cast Reflect.field(manifest, "files");
+
+                if (files != null)
+                {
+                    for (entry in files)
+                    {
+                        var path:String = Reflect.field(entry, "path");
+
+                        if (path != null)
+                            manifestPaths.set(normalize(path), true);
+                    }
+                }
+            }
+            catch (e:Dynamic)
+            {
+                trace("Asset manifest loading failed: " + e);
+            }
+        }
+
+        try
+        {
+            return manifestPaths.exists(normalize(relativePath));
+        }
+        catch (e:Dynamic)
+        {
+            return false;
+        }
+    }
+
+    /**
+     * Resolve an external file only if it belongs to the base-game manifest.
+     */
+    public static function resolveExternalAssetPath(relativePath:String):String
+    {
+        if (!externalStorage || !isBaseGameAsset(relativePath))
+            return null;
+
+        if (!externalAssetExists(relativePath))
+            return null;
+
+        return getExternalAssetPath(relativePath);
+    }
+
 
     /**
      * Normalize and reject unsafe relative paths.
