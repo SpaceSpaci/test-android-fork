@@ -19,6 +19,7 @@ import lime.app.Application;
 import lime.graphics.RenderContext;
 import haxe.Timer;
 import states.TitleState;
+import mobile.AssetSelectState;
 
 #if HSCRIPT_ALLOWED
 import crowplexus.iris.Iris;
@@ -50,7 +51,7 @@ class Main extends Sprite
 	public static final game = {
 		width: 1280, // WINDOW width
 		height: 720, // WINDOW height
-		initialState: TitleState, // initial game state
+		initialState: AssetSelectState, // initial game state
 		framerate: 60, // default framerate
 		skipSplash: true, // if the default flixel splash screen should be skipped
 		startFullscreen: false // if the game should start at fullscreen mode
@@ -75,9 +76,8 @@ class Main extends Sprite
 
 		// Credits to MAJigsaw77 (he's the og author for this code)
 		#if android
-		Sys.setCwd(Path.addTrailingSlash(Context.getExternalFilesDir()));
-		mobile.AssetCheck.run();
-		#elseif ios
+        Sys.setCwd(Path.addTrailingSlash(Context.getExternalFilesDir()));
+        #elseif ios
 		Sys.setCwd(lime.system.System.applicationStorageDirectory);
 		#end
 		#if VIDEOS_ALLOWED
