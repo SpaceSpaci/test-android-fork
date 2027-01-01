@@ -173,10 +173,10 @@ jobs:
             exit 1
           fi
 
-          find "$LIME_PATH" -iname '*HTTPRequest*' -o -iname '*HTTP*'
+          find "$LIME_PATH" \( -iname '*HTTPRequest*' -o -iname '*HTTP*' \)
 
           grep -R -n "class HTTPRequest" "$LIME_PATH" || true
-
+          
       - name: Build APK
         run: |
           keytool -genkeypair -keystore test.keystore -storepass 123456 -keypass 123456 -alias test -keyalg RSA -validity 10000 -dname "CN=Test"
