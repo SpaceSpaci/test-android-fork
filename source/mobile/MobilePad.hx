@@ -30,7 +30,9 @@ class MobilePad
 		FlxG.stage.addChild(pad);
 		build();
 		FlxG.stage.addEventListener(Event.ENTER_FRAME, function(_) {
-			var now = Std.isOfType(FlxG.state, states.editors.CharacterEditorState);
+			var now =
+      Std.isOfType(FlxG.state, states.editors.CharacterEditorState)
+     || Std.isOfType(FlxG.state, states.editors.ChartingState);
 			if (now != charEditor) {
 				charEditor = now;
 				build();
