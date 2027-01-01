@@ -12,6 +12,18 @@ class AssetSystem
      * External base-game asset directory.
      * Main.hx sets the working directory to the app's external files directory.
      */
+
+    public static function initializeExternalStorage():Void
+{
+    var root = getExternalAssetRoot();
+
+    if (!FileSystem.exists(root))
+    {
+        FileSystem.createDirectory(root);
+        trace("Created external asset directory: " + root);
+    }
+}
+    
     public static function getExternalAssetRoot():String
     {
         return Path.join([
