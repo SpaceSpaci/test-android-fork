@@ -2,6 +2,7 @@ package mobile;
 
 import lime.app.Application;
 import openfl.utils.Assets;
+import haxe.Json;
 
 class AssetCheck
 {
@@ -10,11 +11,11 @@ class AssetCheck
         if (found()) return;
 
         Application.current.window.alert(
-            "Bundled game assets could not be found.\n\n"
+            "Base-game manifest could not be loaded.\n\n"
             + "Expected asset:\n"
-            + "assets/shared/images/alphabet.png\n\n"
-            + "Check your Project.xml and Android build.",
-            "Missing Game Assets"
+            + "assets/base_game_manifest.json\n\n"
+            + "Check Project.xml and the Android build.",
+            "Manifest Error"
         );
 
         Sys.exit(0);
@@ -22,6 +23,27 @@ class AssetCheck
 
     static function found():Bool
     {
-        return Assets.exists("assets/shared/images/alphabet.png");
+        var path = "assets/base_game_manifest.json";
+
+        if (!Assets.exists(path))
+            return false;
+
+        try
+        {
+            var manifest:Dynamic = Json.parse(Assets.getText(path));
+            if (manifest == null)
+                return false;
+
+            var files:Array<Dynamic> = cast Reflect.field(manifest, "files");
+
+            if (files == null || files.length == 0)
+                return false;
+
+            return true;
+        }
+        catch (e:Dynamic)
+        {
+            return false;
+        }
     }
 }
