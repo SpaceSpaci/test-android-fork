@@ -146,5 +146,14 @@ class MobilePad
 	}
 
 	static function send(type:String, code:Int):Void
-		FlxG.stage.dispatchEvent(new KeyboardEvent(type, true, true, 0, code));
+{
+    var charCode:Int = 0;
+
+    // Preserve normal letter and number keycodes.
+    if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90))
+        charCode = code;
+
+    FlxG.stage.dispatchEvent(
+        new KeyboardEvent(type, true, true, charCode, code)
+    );
 }
