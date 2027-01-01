@@ -146,6 +146,27 @@ class Paths
 	static public function setCurrentLevel(name:String)
 		currentLevel = name.toLowerCase();
 
+	static function preferExternalBaseGame(path:String):String
+{
+    #if android
+    #if sys
+    if (mobile.AssetSystem.externalStorage
+        && StringTools.startsWith(path, "assets/"))
+    {
+        var relativePath = path.substr("assets/".length);
+
+        var externalPath =
+            mobile.AssetSystem.resolveExternalAssetPath(relativePath);
+
+        if (externalPath != null)
+            return externalPath;
+    }
+    #end
+    #end
+
+    return path;
+}
+
 	public static function getPath(file:String, ?type:AssetType = TEXT, ?parentfolder:String, ?modsAllowed:Bool = true):String
 	{
 		#if MODS_ALLOWED
@@ -162,23 +183,44 @@ class Paths
 		#end
 
 		if (parentfolder != null)
-			return getFolderPath(file, parentfolder);
+    return preferExternalBaseGame(
+        getFolderPath(file, parentfolder)
+    );
 
 		if (currentLevel != null && currentLevel != 'shared')
-		{
-			var levelPath = getFolderPath(file, currentLevel);
-			if (OpenFlAssets.exists(levelPath, type))
-				return levelPath;
-		}
+{
+    var levelPath = getFolderPath(file, currentLevel);
+
+    var externalLevelPath =
+        preferExternalBaseGame(levelPath);
+
+    if (externalLevelPath != levelPath)
+        return externalLevelPath;
+
+    if (OpenFlAssets.exists(levelPath, type))
+        return levelPath;
+}
 		#if sys
-		// people dump stuff straight in assets/ so check there too
-		var shared:String = getSharedPath(file);
-		if (!FileSystem.exists(shared) && FileSystem.exists('assets/$file'))
-			return 'assets/$file';
-		return shared;
-		#else
-		return getSharedPath(file);
-		#end
+// Prefer verified external base-game assets.
+var shared:String = getSharedPath(file);
+
+var externalShared =
+    preferExternalBaseGame(shared);
+
+if (externalShared != shared)
+    return externalShared;
+
+// Preserve the original root asset fallback.
+if (!FileSystem.exists(shared) && FileSystem.exists('assets/$file'))
+{
+    return preferExternalBaseGame('assets/$file');
+}
+
+return shared;
+#else
+return preferExternalBaseGame(getSharedPath(file));
+#end
+
 	}
 
 	inline static public function getFolderPath(file:String, folder = "shared")
