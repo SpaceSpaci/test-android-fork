@@ -59,6 +59,8 @@ class AssetSelectState extends FlxState
     
 function selectExternalStorage():Void
 {
+    AssetSystem.initializeExternalStorage();
+
     useExternalStorage = true;
     AssetSystem.externalStorage = true;
 
