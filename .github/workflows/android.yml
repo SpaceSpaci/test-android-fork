@@ -160,6 +160,13 @@ jobs:
 
           echo "=== Asset size ==="
           du -sh assets
+      
+      - name: Inspect Lime HTTPRequest API
+        run: |
+          LIME_PATH="$(haxelib path lime | head -n 1)"
+          echo "Lime path: $LIME_PATH"
+          find "$LIME_PATH" -iname '*HTTPRequest*' -o -iname '*HTTP*'
+          grep -R -n "class HTTPRequest" "$LIME_PATH"
 
       - name: Build APK
         run: |
