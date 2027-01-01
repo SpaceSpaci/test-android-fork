@@ -173,24 +173,15 @@ jobs:
             exit 1
           fi
 
-          echo "=== HTTP-related files ==="
-          find "$LIME_PATH" \( -iname '*HTTPRequest*' -o -iname '*HTTP*' \)
+          echo "=== NativeHTTPRequest.hx (40-220) ==="
+               sed -n '40,220p' "$LIME_PATH/lime/_internal/backend/native/NativeHTTPRequest.hx"
 
-          echo "=== HTTPRequest class definitions ==="
-          grep -R -n "class HTTPRequest" "$LIME_PATH" || true
-
-          echo "=== HTTPRequest references ==="
-          grep -R -n "HTTPRequest" "$LIME_PATH" | head -100 || true
-
-                    echo "=== HTTPRequest.hx ==="
-          sed -n '1,230p' "$LIME_PATH/lime/net/HTTPRequest.hx"
-
-          echo "=== NativeHTTPRequest.hx ==="
-          sed -n '1,220p' "$LIME_PATH/lime/_internal/backend/native/NativeHTTPRequest.hx"
+          echo "=== NativeHTTPRequest.hx (220-450) ==="
+               sed -n '220,450p' "$LIME_PATH/lime/_internal/backend/native/NativeHTTPRequest.hx"
 
           echo "=== Lime Bytes download implementation ==="
-          sed -n '90,155p' "$LIME_PATH/lime/utils/Bytes.hx"
-          
+               sed -n '90,155p' "$LIME_PATH/lime/utils/Bytes.hx"
+
       - name: Build APK
         run: |
           keytool -genkeypair -keystore test.keystore -storepass 123456 -keypass 123456 -alias test -keyalg RSA -validity 10000 -dname "CN=Test"
