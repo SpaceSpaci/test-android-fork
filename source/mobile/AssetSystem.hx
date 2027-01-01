@@ -15,13 +15,30 @@ class AssetSystem
 
     public static function initializeExternalStorage():Void
 {
-    var root = getExternalAssetRoot();
+    var root = Path.normalize(getExternalAssetRoot());
 
-    if (!FileSystem.exists(root))
+    ensureDirectory(root);
+
+    trace("External asset directory ready: " + root);
+}
+
+static function ensureDirectory(path:String):Void
+{
+    if (FileSystem.exists(path))
     {
-        FileSystem.createDirectory(root);
-        trace("Created external asset directory: " + root);
+        if (!FileSystem.isDirectory(path))
+            throw "Path exists but is not a directory: " + path;
+
+        return;
     }
+
+    var parent = Path.directory(path);
+
+    if (parent == null || parent == "" || parent == path)
+        throw "Cannot create directory: " + path;
+
+    ensureDirectory(parent);
+    FileSystem.createDirectory(path);
 }
     
     public static function getExternalAssetRoot():String
