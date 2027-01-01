@@ -181,6 +181,15 @@ jobs:
 
           echo "=== HTTPRequest references ==="
           grep -R -n "HTTPRequest" "$LIME_PATH" | head -100 || true
+
+                    echo "=== HTTPRequest.hx ==="
+          sed -n '1,230p' "$LIME_PATH/lime/net/HTTPRequest.hx"
+
+          echo "=== NativeHTTPRequest.hx ==="
+          sed -n '1,220p' "$LIME_PATH/lime/_internal/backend/native/NativeHTTPRequest.hx"
+
+          echo "=== Lime Bytes download implementation ==="
+          sed -n '90,155p' "$LIME_PATH/lime/utils/Bytes.hx"
           
       - name: Build APK
         run: |
