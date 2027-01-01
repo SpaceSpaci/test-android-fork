@@ -297,10 +297,18 @@ return preferExternalBaseGame(getSharedPath(file));
 		if (bitmap == null)
 		{
 			var file:String = getPath(key, IMAGE, parentFolder, true);
-			#if MODS_ALLOWED if (FileSystem.exists(file))
-				bitmap = BitmapData.fromFile(file);
-			else #end if (OpenFlAssets.exists(file, IMAGE))
-				bitmap = OpenFlAssets.getBitmapData(file);
+
+#if sys
+if (FileSystem.exists(file))
+{
+    bitmap = BitmapData.fromFile(file);
+}
+else
+#end
+if (OpenFlAssets.exists(file, IMAGE))
+{
+    bitmap = OpenFlAssets.getBitmapData(file);
+}
 
 			if (bitmap == null)
 			{
@@ -385,7 +393,14 @@ inline static public function getTextFromFile(key:String, ?ignoreMods:Bool = fal
 				return true;
 		}
 		#end
-		return (OpenFlAssets.exists(getPath(key, type, parentFolder, false)));
+		        var path = getPath(key, type, parentFolder, false);
+
+        #if sys
+        if (FileSystem.exists(path))
+            return true;
+        #end
+
+        return OpenFlAssets.exists(path, type);
 	}
 
 	static public function getAtlas(key:String, ?parentFolder:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
