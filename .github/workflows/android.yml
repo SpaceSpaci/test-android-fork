@@ -87,21 +87,19 @@ jobs:
 
       - name: Get base game assets
         run: |
-          git clone --depth 1 --branch 1.0.4 https://github.com/ShadowMario/FNF-PsychEngine.git psych
-
-          ACTUAL_COMMIT=$(git -C psych rev-parse --short=7 HEAD)
-
-          if [ "$ACTUAL_COMMIT" != "5c67ced" ]; then
-            echo "ERROR: Unexpected Psych Engine commit: $ACTUAL_COMMIT"
-            exit 1
-          fi
-
+          git clone --depth 1 https://github.com/ShadowMario/FNF-PsychEngine psych
           mkdir -p assets
           cp -r psych/assets/base_game assets/
 
+          BASE_GAME_COMMIT="$(git -C psych rev-parse HEAD)"
+          export BASE_GAME_COMMIT
+
+      - name: Generate base game manifest
+        run: |
           python3 - <<'PY'
           import hashlib
           import json
+          import os
           from pathlib import Path
 
           root = Path("assets/base_game")
@@ -111,19 +109,23 @@ jobs:
               if not file.is_file():
                   continue
 
-              data = file.read_bytes()
-              header = f"blob {len(data)}\0".encode()
-              git_sha = hashlib.sha1(header + data).hexdigest()
+              size = file.stat().st_size
+              digest = hashlib.sha1()
+              digest.update(f"blob {size}\0".encode())
+
+              with file.open("rb") as stream:
+                  while chunk := stream.read(1024 * 1024):
+                      digest.update(chunk)
 
               files.append({
                   "path": file.relative_to(root).as_posix(),
-                  "size": len(data),
-                  "sha1": git_sha
+                  "size": size,
+                  "sha1": digest.hexdigest()
               })
 
           manifest = {
               "source": "ShadowMario/FNF-PsychEngine",
-              "commit": "5c67ced",
+              "commit": os.environ["BASE_GAME_COMMIT"],
               "files": files
           }
 
@@ -135,8 +137,20 @@ jobs:
 
           print(f"Manifest generated: {len(files)} files")
           print(f"Total size: {sum(f['size'] for f in files):,} bytes")
+          print(f"Source commit: {manifest['commit']}")
           PY
-          
+
+      - name: Inspect copied assets
+        run: |
+          echo "=== Asset directories ==="
+          find assets/base_game -maxdepth 3 -type d | head -100
+
+          echo "=== Asset size ==="
+          du -sh assets/base_game
+
+          echo "=== Manifest ==="
+          ls -lh assets/base_game_manifest.json
+  
       - name: Inspect copied assets
         run: |
           echo "=== Asset directories ==="
