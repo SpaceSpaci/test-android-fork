@@ -178,7 +178,7 @@ class AssetDownloader
 
         request.timeout = 60000;
 
-                var future = request.load();
+        var future = request.load();
 
         future.onComplete(function(bytes:Bytes)
         {
