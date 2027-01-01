@@ -89,7 +89,6 @@
 
 	<section if="BASE_GAME_FILES">
 	<assets path="assets/base_game_manifest.json" type="text"/>
-    <assets path="assets/base_game_manifest.json" type="text"/>
     <assets path="assets/base_game" rename="assets" exclude="*.ogg" if="web"/>
     <assets path="assets/base_game" rename="assets" exclude="*.mp3" unless="web"/>
     <haxelib name="grig.audio" if="BASE_GAME_FILES"/>
