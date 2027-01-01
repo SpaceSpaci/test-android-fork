@@ -56,16 +56,20 @@ class AssetSelectState extends FlxState
         description.setFormat(null, 18, FlxColor.WHITE, CENTER);
         add(description);
     }
+    
+function selectExternalStorage():Void
+{
+    useExternalStorage = true;
+    AssetSystem.externalStorage = true;
 
-    function selectExternalStorage():Void
-    {
-        useExternalStorage = true;
-        FlxG.switchState(() -> new TitleState());
-    }
+    FlxG.switchState(() -> new TitleState());
+}
 
-    function selectBuiltInData():Void
-    {
-        useExternalStorage = false;
-        FlxG.switchState(() -> new TitleState());
-    }
+function selectBuiltInData():Void
+{
+    useExternalStorage = false;
+    AssetSystem.externalStorage = false;
+
+    FlxG.switchState(() -> new TitleState());
+}
 }
