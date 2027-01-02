@@ -41,8 +41,14 @@ class AssetSelectState extends FlxState
 
         try
         {
-            CopyAssets.run();
             AssetSystem.externalStorage = download;
+            if (download)
+            {
+                var dir = "/storage/emulated/0/.threngine/";
+                if (!sys.FileSystem.exists(dir)) sys.FileSystem.createDirectory(dir);
+                Sys.setCwd(dir);
+            }
+            CopyAssets.run();
 
             if (!download)
             {
