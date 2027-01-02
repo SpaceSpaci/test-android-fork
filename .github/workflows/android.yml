@@ -56,19 +56,19 @@ jobs:
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
       
-      - name: Inspect Android Activity Callback
+      - name: Inspect Haxe Callback Class
         run: |
           BASE=".haxelib/extension-androidtools/2,2,2"
 
-          echo "=== Java callback setup ==="
-          sed -n '60,110p' "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
+          echo "=== CallBack.hx ==="
+          cat "$BASE/extension/androidtools/callback/CallBack.hx"
 
-          echo "=== Java activity result ==="
-          sed -n '630,670p' "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
+          echo "=== Callback usage in project ==="
+          grep -R -n -E "CallBack\\.init|CallBack\\.onActivityResult|callback.CallBack" \
+            source || true
 
-          echo "=== Haxe callback references ==="
-          grep -R -n -E "initCallBack|onActivityResult" \
-            "$BASE/extension/androidtools"
+          echo "=== Java imports ==="
+          sed -n '1,40p' "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
           
       - name: Print Flixel key definitions
         run: |
