@@ -332,13 +332,14 @@ class AssetDownloader
 
     static function gitBlobHash(bytes:Bytes):String
     {
-        var header = Bytes.ofString(
-            "blob " + bytes.length + "\x00"
-        );
+        var header = Bytes.ofString("blob " + bytes.length);
 
-        var combined = header.concat(bytes);
+        var combined = new haxe.io.BytesBuffer();
+        combined.add(header);
+        combined.addByte(0);
+        combined.add(bytes);
 
-        return Sha1.make(combined).toHex();
+        return Sha1.make(combined.getBytes()).toHex();
     }
 
     static function validateRelativePath(path:String):Void
