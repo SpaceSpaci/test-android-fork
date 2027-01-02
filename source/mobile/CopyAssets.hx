@@ -19,7 +19,9 @@ class CopyAssets
 			try {
 				var dir = Path.directory(id);
 				if (!FileSystem.exists(dir)) FileSystem.createDirectory(dir);
-				File.saveBytes(id, lime.utils.Assets.getBytes(id));
+				var data = lime.utils.Assets.getBytes(id);
+				if (data == null) { failed++; continue; }
+				File.saveBytes(id, data);
 			} catch (e:Dynamic) {
 				failed++;
 				trace('copy failed: $id $e');
