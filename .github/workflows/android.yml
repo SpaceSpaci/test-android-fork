@@ -65,7 +65,19 @@ jobs:
           find .haxelib -type f \
             \( -name "*.hx" -o -name "*.java" \) \
             | grep -Ei "androidtools|Context|Intent|Activity" \
-            | head -n 100
+            | head -n 100 || true
+
+          echo "=== Context.hx ==="
+          cat .haxelib/extension-androidtools/2,2,2/extension/androidtools/content/Context.hx
+
+          echo "=== Tools.hx ==="
+          cat .haxelib/extension-androidtools/2,2,2/extension/androidtools/Tools.hx
+
+          echo "=== Permissions.hx ==="
+          cat .haxelib/extension-androidtools/2,2,2/extension/androidtools/Permissions.hx
+
+          echo "=== Native Tools.java ==="
+          cat .haxelib/extension-androidtools/2,2,2/project/androidtools/src/main/java/org/haxe/extension/Tools.java
 
       - name: Print Flixel key definitions
         run: |
