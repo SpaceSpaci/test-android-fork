@@ -17,6 +17,7 @@ class MobilePad
 	static var held:Map<Int, Int> = new Map();
 	static var charEditor:Bool = false;
 	static var chartEditor:Bool = false;
+	static var playing:Bool = false;
 
 	public static function init():Void
 	{
@@ -33,9 +34,11 @@ class MobilePad
 		FlxG.stage.addEventListener(Event.ENTER_FRAME, function(_) {
 			var isChar = Std.isOfType(FlxG.state, states.editors.CharacterEditorState);
 			var isChart = Std.isOfType(FlxG.state, states.editors.ChartingState);
-			if (isChar != charEditor || isChart != chartEditor) {
+			var isPlay = Std.isOfType(FlxG.state, states.PlayState) && FlxG.state.subState == null;
+			if (isChar != charEditor || isChart != chartEditor || isPlay != playing) {
 				charEditor = isChar;
 				chartEditor = isChart;
+				playing = isPlay;
 				build();
 			}
 		});
@@ -61,6 +64,7 @@ class MobilePad
 		var h = FlxG.stage.stageHeight;
 		var s = h * 0.13;
 
+		if (playing) { hitbox(w, h); return; }
 		if (chartEditor) chartButtons(h);
 		else normalButtons(w, h, s);
 
@@ -138,6 +142,28 @@ class MobilePad
 			else held.remove(-code);
 			send(on ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP, code);
 		});
+	}
+
+		static function hitbox(w:Float, h:Float):Void
+	{
+		var codes = [37, 40, 38, 39];
+		var colors = [0xC24B99, 0x00FFFF, 0x12FA05, 0xF9393F];
+		for (i in 0...4)
+		{
+			var code = codes[i];
+			var lane = new Sprite();
+			lane.graphics.beginFill(colors[i], 0.12);
+			lane.graphics.drawRect(0, 0, w / 4, h * 0.85);
+			lane.graphics.endFill();
+			lane.x = i * w / 4;
+			lane.y = h * 0.15;
+			lane.addEventListener(TouchEvent.TOUCH_BEGIN, function(e:TouchEvent) {
+				held.set(e.touchPointID, code);
+				send(KeyboardEvent.KEY_DOWN, code);
+			});
+			pad.addChild(lane);
+		}
+		button("PAUSE", 27, w / 2 - h * 0.065, 0, h * 0.13);
 	}
 
 	static function make(label:String, x:Float, y:Float, s:Float):Sprite
