@@ -9,69 +9,66 @@ import states.TitleState;
 
 class AssetSelectState extends FlxState
 {
-    public static var useExternalStorage:Bool = false;
+    var status:FlxText;
+    var busy:Bool = false;
 
     override public function create():Void
     {
         super.create();
+        FlxG.mouse.visible = true;
 
-        var title = new FlxText(
-            0, 150, FlxG.width,
-            "THREADRIPPER ENGINE",
-            40
-        );
-        title.setFormat(null, 40, FlxColor.WHITE, CENTER);
+        var title = new FlxText(0, 150, FlxG.width, "Choose your asset source");
+        title.setFormat(null, 32, FlxColor.WHITE, CENTER);
         add(title);
 
-        var subtitle = new FlxText(
-            0, 230, FlxG.width,
-            "Choose your asset source",
-            24
-        );
-        subtitle.setFormat(null, 24, FlxColor.WHITE, CENTER);
-        add(subtitle);
+        var external = new FlxButton(0, 300, "Download", function() choose(true));
+        external.screenCenter(X);
+        add(external);
 
-        var externalButton = new FlxButton(
-            0, 340,
-            "External Storage",
-            selectExternalStorage
-        );
-        externalButton.screenCenter(X);
-        add(externalButton);
+        var builtIn = new FlxButton(0, 380, "Built-in Data", function() choose(false));
+        builtIn.screenCenter(X);
+        add(builtIn);
 
-        var builtInButton = new FlxButton(
-            0, 390,
-            "Built-in Data",
-            selectBuiltInData
-        );
-        builtInButton.screenCenter(X);
-        add(builtInButton);
-
-        var description = new FlxText(
-            0, 470, FlxG.width,
-            "External Storage: Use downloaded game assets.\n"
-            + "Built-in Data: Use assets packaged inside the APK.",
-            18
-        );
-        description.setFormat(null, 18, FlxColor.WHITE, CENTER);
-        add(description);
+        status = new FlxText(0, 470, FlxG.width, "");
+        status.setFormat(null, 18, FlxColor.WHITE, CENTER);
+        add(status);
     }
-    
-function selectExternalStorage():Void
-{
-    AssetSystem.initializeExternalStorage();
 
-    useExternalStorage = true;
-    AssetSystem.externalStorage = true;
+    function choose(download:Bool):Void
+    {
+        if (busy) return;
+        busy = true;
 
-    FlxG.switchState(() -> new TitleState());
-}
+        try
+        {
+            CopyAssets.run();
+            AssetSystem.externalStorage = download;
 
-function selectBuiltInData():Void
-{
-    useExternalStorage = false;
-    AssetSystem.externalStorage = false;
+            if (!download)
+            {
+                done();
+                return;
+            }
 
-    FlxG.switchState(() -> new TitleState());
-}
+            status.text = "Starting download...";
+            AssetDownloader.start(
+                function(now, total, path) status.text = '$now / $total\n$path',
+                done,
+                fail
+            );
+        }
+        catch (e:Dynamic)
+        {
+            fail(Std.string(e));
+        }
+    }
+
+    function done():Void
+        FlxG.switchState(() -> new TitleState());
+
+    function fail(message:String):Void
+    {
+        busy = false;
+        status.text = message;
+    }
 }
