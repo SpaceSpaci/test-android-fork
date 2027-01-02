@@ -105,20 +105,23 @@ class MobilePad
 			right("7", 55, 3, 2);
 	}
 
-	static function chartButtons(h:Float):Void
+		static function chartButtons(h:Float):Void
 	{
-		var s = h * 0.1;
+		var s = h * 0.085;
 		var labels = ["SPACE", "ENTER", "ESC", "W", "S", "R", "A", "D", "DEL",
-			"Q", "E", "SHIFT", "Z", "X", "CTRL", "<", ">", "F1"];
+			"Q", "E", "SHIFT", "Z", "X", "CTRL", "<", ">", "F1",
+			"C", "V", "Y", "ALT", "F12", "HOME", "END", "[", "]"];
 		var codes = [32, 13, 27, 87, 83, 82, 65, 68, 46,
-			81, 69, 16, 90, 88, 17, 37, 39, 112];
+			81, 69, 16, 90, 88, 17, 37, 39, 112,
+			67, 86, 89, 18, 123, 36, 35, 219, 221];
 
 		for (i in 0...labels.length)
 		{
 			var x = (i % 3) * s * 1.1;
-			var y = h - s * 1.1 * (6 - Std.int(i / 3));
-			if (codes[i] == 16 || codes[i] == 17) lock(labels[i], codes[i], x, y, s);
-			else button(labels[i], codes[i], x, y, s);
+			var y = h - s * 1.1 * (9 - Std.int(i / 3));
+			var c = codes[i];
+			if (c == 16 || c == 17 || c == 18) lock(labels[i], c, x, y, s);
+			else button(labels[i], c, x, y, s);
 		}
 	}
 
