@@ -56,19 +56,22 @@ jobs:
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
       
-      - name: Inspect Android Tools JNI Methods
+      - name: Inspect Android Extension Dependencies
         run: |
           BASE=".haxelib/extension-androidtools/2,2,2"
 
-          echo "=== Tools.hx ==="
-          cat "$BASE/extension/androidtools/Tools.hx"
+          echo "=== Extension Gradle files ==="
+          find "$BASE" -type f \
+            \( -name "build.gradle" -o -name "build.gradle.kts" \
+            -o -name "dependencies.gradle" \) -print
 
-          echo "=== Java activity result handling ==="
-          sed -n '635,690p' "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
+          echo "=== Document storage dependencies ==="
+          grep -R -n -E \
+            "documentfile|androidx\\.documentfile|compileSdk|targetSdk" \
+            "$BASE" Project.xml || true
 
-          echo "=== Java activity access ==="
-          grep -n -E "mainActivity|mainContext" \
-            "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java" | head -30
+          echo "=== Extension Android project files ==="
+          find "$BASE/project/androidtools" -maxdepth 3 -type f | sort
           
       - name: Print Flixel key definitions
         run: |
