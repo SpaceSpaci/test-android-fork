@@ -41,14 +41,9 @@ static function ensureDirectory(path:String):Void
     FileSystem.createDirectory(path);
 }
     
-    public static function getExternalAssetRoot():String
+        public static function getExternalAssetRoot():String
     {
-        return Path.join([
-            Sys.getCwd(),
-            ".threngine",
-            "files",
-            "assets"
-        ]);
+        return Path.join([Sys.getCwd(), "assets"]);
     }
 
     /**
