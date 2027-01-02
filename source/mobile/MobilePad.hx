@@ -16,8 +16,9 @@ class MobilePad
 	static var pad:Sprite = new Sprite();
 	static var held:Map<Int, Int> = new Map();
 	static var charEditor:Bool = false;
+	static var chartEditor:Bool = false;
 
-		public static function init():Void
+	public static function init():Void
 	{
 		#if android
 		FlxG.android.preventDefaultKeys = [FlxAndroidKey.BACK];
@@ -30,15 +31,15 @@ class MobilePad
 		FlxG.stage.addChild(pad);
 		build();
 		FlxG.stage.addEventListener(Event.ENTER_FRAME, function(_) {
-			var now =
-      Std.isOfType(FlxG.state, states.editors.CharacterEditorState)
-     || Std.isOfType(FlxG.state, states.editors.ChartingState);
-			if (now != charEditor) {
-				charEditor = now;
+			var isChar = Std.isOfType(FlxG.state, states.editors.CharacterEditorState);
+			var isChart = Std.isOfType(FlxG.state, states.editors.ChartingState);
+			if (isChar != charEditor || isChart != chartEditor) {
+				charEditor = isChar;
+				chartEditor = isChart;
 				build();
 			}
 		});
-		FlxG.stage.window.onTextInput.add(type); // new line
+		FlxG.stage.window.onTextInput.add(type);
 	}
 
 	#if android
@@ -50,7 +51,7 @@ class MobilePad
 	}
 	#end
 
-		static function build():Void
+	static function build():Void
 	{
 		for (code in held) send(KeyboardEvent.KEY_UP, code);
 		held = new Map();
@@ -59,6 +60,25 @@ class MobilePad
 		var w = FlxG.stage.stageWidth;
 		var h = FlxG.stage.stageHeight;
 		var s = h * 0.13;
+
+		if (chartEditor) chartButtons(h);
+		else normalButtons(w, h, s);
+
+		make("KEYS", w - s * 2.4, s * 0.2, s).addEventListener(TouchEvent.TOUCH_END, function(_) {
+			FlxG.stage.window.textInputEnabled = true;
+		});
+
+		var toggle = make("PAD", w - s * 1.2, s * 0.2, s);
+		toggle.addEventListener(TouchEvent.TOUCH_BEGIN, function(_) {
+			for (i in 0...pad.numChildren) {
+				var c = pad.getChildAt(i);
+				if (c != toggle) c.visible = !c.visible;
+			}
+		});
+	}
+
+	static function normalButtons(w:Float, h:Float, s:Float):Void
+	{
 		function right(label:String, code:Int, col:Int, row:Int)
 			button(label, code, w - s * 1.2 * col, h - s * 1.2 * row, s);
 
@@ -83,20 +103,40 @@ class MobilePad
 			right("F1", 112, 3, 4);
 		} else
 			right("7", 55, 3, 2);
+	}
 
-				make("KEYS", w - s * 2.4, s * 0.2, s).addEventListener(TouchEvent.TOUCH_END, function(_) {
-			FlxG.stage.window.textInputEnabled = true;
-		});
+	static function chartButtons(h:Float):Void
+	{
+		var s = h * 0.1;
+		var labels = ["SPACE", "ENTER", "ESC", "W", "S", "R", "A", "D", "DEL",
+			"Q", "E", "SHIFT", "Z", "X", "CTRL", "<", ">", "F1"];
+		var codes = [32, 13, 27, 87, 83, 82, 65, 68, 46,
+			81, 69, 16, 90, 88, 17, 37, 39, 112];
 
-		var toggle = make("PAD", w - s * 1.2, s * 0.2, s);
-		toggle.addEventListener(TouchEvent.TOUCH_BEGIN, function(_) {
-			for (i in 0...pad.numChildren) {
-				var c = pad.getChildAt(i);
-				if (c != toggle) c.visible = !c.visible;
-			}
+		for (i in 0...labels.length)
+		{
+			var x = (i % 3) * s * 1.1;
+			var y = h - s * 1.1 * (6 - Std.int(i / 3));
+			if (codes[i] == 16 || codes[i] == 17) lock(labels[i], codes[i], x, y, s);
+			else button(labels[i], codes[i], x, y, s);
+		}
+	}
+
+	// SHIFT and CTRL: tap once to hold, tap again to let go
+	static function lock(label:String, code:Int, x:Float, y:Float, s:Float):Void
+	{
+		var on = false;
+		var b = make(label, x, y, s);
+		b.alpha = 0.5;
+		b.addEventListener(TouchEvent.TOUCH_BEGIN, function(_) {
+			on = !on;
+			b.alpha = on ? 1 : 0.5;
+			if (on) held.set(-code, code);
+			else held.remove(-code);
+			send(on ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP, code);
 		});
 	}
-	
+
 	static function make(label:String, x:Float, y:Float, s:Float):Sprite
 	{
 		var b = new Sprite();
@@ -134,8 +174,8 @@ class MobilePad
 		send(KeyboardEvent.KEY_UP, held.get(e.touchPointID));
 		held.remove(e.touchPointID);
 	}
-	
-		static function type(text:String):Void
+
+	static function type(text:String):Void
 	{
 		for (i in 0...text.length)
 		{
@@ -148,14 +188,10 @@ class MobilePad
 	}
 
 	static function send(type:String, code:Int):Void
-{
-    var charCode:Int = 0;
-
-    if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90))
-        charCode = code;
-
-    FlxG.stage.dispatchEvent(
-        new KeyboardEvent(type, true, true, charCode, code)
-    );
+	{
+		var charCode:Int = 0;
+		if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90))
+			charCode = code;
+		FlxG.stage.dispatchEvent(new KeyboardEvent(type, true, true, charCode, code));
+	}
 }
-} // Closes the MobilePad class
