@@ -55,6 +55,17 @@ jobs:
           haxelib install extension-androidtools
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
+      
+      - name: Inspect Android Tools API
+        run: |
+          echo "=== Installed Haxe libraries ==="
+          haxelib list
+
+          echo "=== Android Tools source files ==="
+          find .haxelib -type f \
+            \( -name "*.hx" -o -name "*.java" \) \
+            | grep -Ei "androidtools|Context|Intent|Activity" \
+            | head -n 100
 
       - name: Print Flixel key definitions
         run: |
