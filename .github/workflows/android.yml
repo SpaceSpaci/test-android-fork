@@ -56,22 +56,19 @@ jobs:
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
       
-      - name: Inspect Android Storage API
+      - name: Inspect Android Activity Callback
         run: |
           BASE=".haxelib/extension-androidtools/2,2,2"
 
-          echo "=== Permissions.hx ==="
-          cat "$BASE/extension/androidtools/Permissions.hx"
+          echo "=== Java callback setup ==="
+          sed -n '60,110p' "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
 
-          echo "=== Java storage and activity methods ==="
-          grep -n -E -i \
-            "startActivity|onActivityResult|Intent|Uri|persistable|document|directory|folder|grantUriPermission" \
-            "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java" || true
+          echo "=== Java activity result ==="
+          sed -n '630,670p' "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
 
-          echo "=== Java activity and callback methods ==="
-          grep -n -E \
-            "public static|public void|protected void" \
-            "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
+          echo "=== Haxe callback references ==="
+          grep -R -n -E "initCallBack|onActivityResult" \
+            "$BASE/extension/androidtools"
           
       - name: Print Flixel key definitions
         run: |
