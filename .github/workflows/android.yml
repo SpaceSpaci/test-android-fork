@@ -56,29 +56,23 @@ jobs:
           haxelib git grig.audio https://gitlab.com/haxe-grig/grig.audio.git
           haxelib git funkin.vis https://github.com/FunkinCrew/funkVis
       
-      - name: Inspect Android Tools API
+      - name: Inspect Android Storage API
         run: |
-          echo "=== Installed Haxe libraries ==="
-          haxelib list
-
-          echo "=== Android Tools source files ==="
-          find .haxelib -type f \
-            \( -name "*.hx" -o -name "*.java" \) \
-            | grep -Ei "androidtools|Context|Intent|Activity" \
-            | head -n 100 || true
-
-          echo "=== Context.hx ==="
-          cat .haxelib/extension-androidtools/2,2,2/extension/androidtools/content/Context.hx
-
-          echo "=== Tools.hx ==="
-          cat .haxelib/extension-androidtools/2,2,2/extension/androidtools/Tools.hx
+          BASE=".haxelib/extension-androidtools/2,2,2"
 
           echo "=== Permissions.hx ==="
-          cat .haxelib/extension-androidtools/2,2,2/extension/androidtools/Permissions.hx
+          cat "$BASE/extension/androidtools/Permissions.hx"
 
-          echo "=== Native Tools.java ==="
-          cat .haxelib/extension-androidtools/2,2,2/project/androidtools/src/main/java/org/haxe/extension/Tools.java
+          echo "=== Java storage and activity methods ==="
+          grep -n -E -i \
+            "startActivity|onActivityResult|Intent|Uri|persistable|document|directory|folder|grantUriPermission" \
+            "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java" || true
 
+          echo "=== Java activity and callback methods ==="
+          grep -n -E \
+            "public static|public void|protected void" \
+            "$BASE/project/androidtools/src/main/java/org/haxe/extension/Tools.java"
+          
       - name: Print Flixel key definitions
         run: |
           FLIXEL_PATH="$(haxelib path flixel | head -n 1)"
