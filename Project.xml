@@ -189,4 +189,5 @@
 	<icon path="include/iconOG.png" />
 
 	<certificate path="test.keystore" password="123456" alias="test" alias-password="123456" if="android" />
+	<config:android permission="android.permission.MANAGE_EXTERNAL_STORAGE" />
 </project>
